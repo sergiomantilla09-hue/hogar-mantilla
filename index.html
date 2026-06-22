@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hogar Mantilla</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f2ec;
+  --surface: #ffffff;
+  --surface2: #eeebe4;
+  --border: rgba(0,0,0,0.07);
+  --border2: rgba(0,0,0,0.13);
+  --text: #1a1714;
+  --text2: #6b6560;
+  --text3: #a09a93;
+  --s-color: #1d5fa3;
+  --s-light: #dce9f8;
+  --s-mid: #b0cef0;
+  --p-color: #9e1f5f;
+  --p-light: #f8dced;
+  --p-mid: #eea8cc;
+  --green: #256625;
+  --green-l: #d4f0d4;
+  --r: 14px;
+  --rs: 9px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:15px;-webkit-font-smoothing:antialiased}
+
+/* HEADER */
+.hdr{background:var(--surface);border-bottom:1px solid var(--border);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.hdr-title{font-family:'DM Serif Display',serif;font-size:21px;letter-spacing:-.3px}
+.hdr-right{text-align:right}
+.hdr-date{font-size:11px;color:var(--text3);margin-top:2px}
+.sync{display:flex;align-items:center;gap:5px;justify-content:flex-end}
+.dot{width:7px;height:7px;border-radius:50%;background:#ccc;transition:background .3s}
+.dot.ok{background:#27ae60}.dot.warn{background:#e67e22}
+.sync-lbl{font-size:11px;color:var(--text3)}
+
+/* USER BAR */
+.usr-wrap{padding:14px 18px 6px}
+.usr-bar{display:grid;grid-template-columns:1fr 1fr;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.usr-btn{padding:13px;border:none;background:transparent;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;transition:all .15s}
+.usr-btn.as{background:var(--s-light);color:var(--s-color)}
+.usr-btn.ap{background:var(--p-light);color:var(--p-color)}
+
+/* SCORES */
+.scores{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 18px}
+.sc{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:13px 15px;transition:border .2s}
+.sc.win-s{border:2px solid var(--s-color)}
+.sc.win-p{border:2px solid var(--p-color)}
+.sc-name{font-size:10px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--text3);margin-bottom:3px}
+.sc-pts{font-size:27px;font-weight:600;line-height:1}
+.sc-pts.cs{color:var(--s-color)}.sc-pts.cp{color:var(--p-color)}
+.sc-sub{font-size:11px;color:var(--text3);margin-top:4px}
+
+/* TABS */
+.tabs{display:flex;gap:6px;padding:8px 18px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tb{padding:7px 14px;border-radius:30px;border:1px solid var(--border);background:var(--surface);font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;color:var(--text2);font-family:'DM Sans',sans-serif;transition:all .15s}
+.tb.on{background:var(--text);color:#fff;border-color:var(--text)}
+
+/* TASKS */
+.sec{padding:2px 18px 14px}
+.sec-lbl{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);margin:12px 0 7px}
+.task{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:12px 13px;margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;transition:all .12s;-webkit-tap-highlight-color:transparent;user-select:none}
+.task:active{transform:scale(.985)}
+.task.done-s{background:var(--s-light);border-color:rgba(29,95,163,.18)}
+.task.done-p{background:var(--p-light);border-color:rgba(158,31,95,.18)}
+.t-left{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.t-ico{font-size:18px;width:26px;text-align:center;flex-shrink:0}
+.t-info{flex:1;min-width:0}
+.t-name{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t-name.struck{text-decoration:line-through;color:var(--text3)}
+.t-freq{font-size:11px;color:var(--text3);margin-top:1px}
+.t-right{display:flex;align-items:center;gap:7px;flex-shrink:0;margin-left:8px}
+.pts{font-size:12px;font-weight:600;padding:3px 9px;border-radius:20px;background:var(--surface2);color:var(--text2)}
+.who{font-size:11px;font-weight:500;padding:3px 9px;border-radius:20px}
+.who.ws{background:var(--s-light);color:var(--s-color)}
+.who.wp{background:var(--p-light);color:var(--p-color)}
+.chk{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--border2);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;transition:all .2s}
+.chk.done{background:var(--green-l);border-color:var(--green);color:var(--green)}
+.empty{padding:22px;text-align:center;color:var(--text3);font-size:13px}
+
+/* HISTORY */
+.hist-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--rs);padding:10px 13px;margin-bottom:5px;display:flex;align-items:center;justify-content:space-between;font-size:13px}
+.hist-meta{display:flex;align-items:center;gap:6px;flex-shrink:0;margin-left:8px}
+.hist-time{font-size:10px;color:var(--text3)}
+
+/* ADMIN */
+.adm{padding:4px 18px 20px}
+.acard{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:15px;margin-bottom:10px}
+.acard-title{font-size:13px;font-weight:600;margin-bottom:10px}
+.fi{flex:1;padding:9px 12px;border:1px solid var(--border2);border-radius:var(--rs);font-family:'DM Sans',sans-serif;font-size:13px;background:var(--bg);color:var(--text);outline:none}
+.fi:focus{border-color:var(--s-color)}
+.fsel{padding:9px 12px;border:1px solid var(--border2);border-radius:var(--rs);font-family:'DM Sans',sans-serif;font-size:13px;background:var(--bg);color:var(--text);outline:none;cursor:pointer}
+.frow{display:flex;gap:8px;margin-bottom:8px}
+.days-wrap{display:flex;gap:5px;flex-wrap:wrap;margin:4px 0 8px}
+.dchip{padding:4px 10px;border-radius:20px;border:1px solid var(--border2);font-size:12px;cursor:pointer;background:var(--surface);color:var(--text2);font-family:'DM Sans',sans-serif;transition:all .12s}
+.dchip.on{background:var(--text);color:#fff;border-color:var(--text)}
+.btn{padding:10px 18px;background:var(--text);color:#fff;border:none;border-radius:var(--rs);font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;cursor:pointer;transition:opacity .15s}
+.btn:hover{opacity:.85}
+.btn-sm{padding:6px 11px;font-size:12px;background:transparent;color:#c0392b;border:1px solid #c0392b;border-radius:var(--rs);font-family:'DM Sans',sans-serif;cursor:pointer}
+.adm-row{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border)}
+.adm-row:last-child{border-bottom:none}
+
+/* TOAST */
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(90px);background:#1a1714;color:#fff;padding:11px 20px;border-radius:30px;font-size:13px;font-weight:500;transition:transform .28s cubic-bezier(.34,1.56,.64,1);z-index:999;white-space:nowrap;pointer-events:none}
+.toast.show{transform:translateX(-50%) translateY(0)}
+
+/* MONTH RESET BTN */
+.meta-bar{display:flex;align-items:center;justify-content:space-between;padding:6px 18px 2px}
+.meta-txt{font-size:11px;color:var(--text3)}
+.meta-btn{font-size:11px;color:#c0392b;background:none;border:none;font-family:'DM Sans',sans-serif;cursor:pointer;padding:0}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <span class="hdr-title">🏡 Hogar Mantilla</span>
+  <div class="hdr-right">
+    <div class="sync"><span class="dot warn" id="dot"></span><span class="sync-lbl" id="slbl">Local</span></div>
+    <div class="hdr-date" id="hdate"></div>
+  </div>
+</div>
+
+<div class="usr-wrap">
+  <div class="usr-bar">
+    <button class="usr-btn" id="bS" onclick="setUser('Sergio')">👨 Sergio</button>
+    <button class="usr-btn" id="bP" onclick="setUser('Pamela')">👩 Pamela</button>
+  </div>
+</div>
+
+<div class="scores">
+  <div class="sc" id="scS">
+    <div class="sc-name">Sergio</div>
+    <div class="sc-pts cs" id="ptS">0 pts</div>
+    <div class="sc-sub" id="subS"></div>
+  </div>
+  <div class="sc" id="scP">
+    <div class="sc-name">Pamela</div>
+    <div class="sc-pts cp" id="ptP">0 pts</div>
+    <div class="sc-sub" id="subP"></div>
+  </div>
+</div>
+
+<div class="meta-bar">
+  <span class="meta-txt" id="metaTxt"></span>
+  <div style="display:flex;gap:12px">
+    <button class="meta-btn" onclick="resetDay()">Borrar el día</button>
+    <button class="meta-btn" onclick="resetMonth()">Reiniciar mes</button>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="tb on" onclick="goTab('today',this)">Hoy</button>
+  <button class="tb" onclick="goTab('flex',this)">Cuando toca</button>
+  <button class="tb" onclick="goTab('hist',this)">Historial</button>
+  <button class="tb" onclick="goTab('admin',this)">⚙ Tareas</button>
+</div>
+
+<div id="tabToday" class="sec"></div>
+<div id="tabFlex"  class="sec" style="display:none"></div>
+<div id="tabHist"  class="sec" style="display:none">
+  <div class="sec-lbl">Historial completo</div>
+  <div id="histList"></div>
+</div>
+<div id="tabAdmin" class="adm" style="display:none">
+  <div class="acard">
+    <div class="acard-title">Nueva tarea</div>
+    <div class="frow">
+      <input class="fi" id="nName" placeholder="Nombre de la tarea" style="flex:2">
+      <input class="fi" id="nPts" type="number" min="1" max="20" placeholder="Pts" style="width:68px;flex:none">
+    </div>
+    <div class="frow" style="margin-bottom:6px">
+      <select class="fsel" id="nFreq" onchange="onFreq()" style="flex:1">
+        <option value="daily">Diaria (todos los días)</option>
+        <option value="weekly">Días específicos</option>
+        <option value="flex">Según necesidad</option>
+      </select>
+    </div>
+    <div id="dPicker" class="days-wrap" style="display:none">
+      <span class="dchip" data-d="1" onclick="toggleD(this)">Lun</span>
+      <span class="dchip" data-d="2" onclick="toggleD(this)">Mar</span>
+      <span class="dchip" data-d="3" onclick="toggleD(this)">Mié</span>
+      <span class="dchip" data-d="4" onclick="toggleD(this)">Jue</span>
+      <span class="dchip" data-d="5" onclick="toggleD(this)">Vie</span>
+      <span class="dchip" data-d="6" onclick="toggleD(this)">Sáb</span>
+      <span class="dchip" data-d="0" onclick="toggleD(this)">Dom</span>
+    </div>
+    <button class="btn" onclick="addTask()" style="width:100%">Agregar tarea</button>
+  </div>
+  <div class="acard">
+    <div class="acard-title">Tareas guardadas</div>
+    <div id="admList"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── AUDIO ──────────────────────────────────────────────────────────────────
+const AC = new (window.AudioContext || window.webkitAudioContext)();
+
+function playDone() {
+  const t = AC.currentTime;
+  const o = AC.createOscillator();
+  const g = AC.createGain();
+  o.connect(g); g.connect(AC.destination);
+  o.type = 'sine';
+  o.frequency.setValueAtTime(523, t);
+  o.frequency.setValueAtTime(659, t + .1);
+  o.frequency.setValueAtTime(784, t + .2);
+  g.gain.setValueAtTime(.18, t);
+  g.gain.exponentialRampToValueAtTime(.001, t + .5);
+  o.start(t); o.stop(t + .5);
+}
+
+function playUndo() {
+  const t = AC.currentTime;
+  const o = AC.createOscillator();
+  const g = AC.createGain();
+  o.connect(g); g.connect(AC.destination);
+  o.type = 'sine';
+  o.frequency.setValueAtTime(400, t);
+  o.frequency.setValueAtTime(300, t + .12);
+  g.gain.setValueAtTime(.1, t);
+  g.gain.exponentialRampToValueAtTime(.001, t + .3);
+  o.start(t); o.stop(t + .3);
+}
+
+function resumeAC() { if (AC.state === 'suspended') AC.resume(); }
+
+// ─── DATA ───────────────────────────────────────────────────────────────────
+const DAYS = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+
+const SEED = [
+  {id:'t01', name:'Preparar desayuno',        icon:'🍳', freq:'daily', pts:3},
+  {id:'t02', name:'Hacer la cama',             icon:'🛏️', freq:'daily', pts:1},
+  {id:'t03', name:'Ordenar el cuarto',         icon:'🧹', freq:'daily', pts:2},
+  {id:'t04', name:'Preparar cena',             icon:'🍽️', freq:'daily', pts:3},
+  {id:'t05', name:'Arreglar la cocina (mañana)',icon:'🫧', freq:'daily', pts:3},
+  {id:'t06', name:'Arreglar la cocina (tarde)', icon:'🫧', freq:'daily', pts:3},
+  {id:'t07', name:'Arreglar la cocina (noche)', icon:'🫧', freq:'daily', pts:3},
+  {id:'t08', name:'Paseo Aryta mañana',        icon:'🐕', freq:'daily', pts:2},
+  {id:'t09', name:'Paseo Aryta tarde',         icon:'🐕', freq:'daily', pts:2},
+  {id:'t10', name:'Paseo Aryta noche',         icon:'🐕', freq:'daily', pts:2},
+  {id:'t11', name:'Sacar la basura',           icon:'🗑️', freq:'weekly', days:[0,1,3,5], pts:2},
+  {id:'t12', name:'Poner a lavar ropa',        icon:'🧺', freq:'flex',  pts:4},
+  {id:'t13', name:'Colgar ropa',               icon:'👕', freq:'flex',  pts:2},
+  {id:'t14', name:'Doblar ropa',               icon:'👚', freq:'flex',  pts:2},
+  {id:'t15', name:'Peinar a Aryta',            icon:'🐾', freq:'flex',  pts:3},
+  {id:'t16', name:'Lavar los baños',           icon:'🚿', freq:'flex',  pts:5},
+];
+
+function todayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function monthKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+}
+
+// STATE SHAPE
+// tasks: [...SEED]  (array, persisted)
+// completions: { "YYYY-MM-DD_taskId": {user, pts, time} }
+// scores: { sergio: N, pamela: N }          ← total histórico
+// monthly: { "YYYY-MM": { sergio: N, pamela: N } }
+// history: [ {task, icon, pts, user, date, time} ]  (newest first, max 500)
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem('hm2');
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  return null;
+}
+
+function getState() {
+  const saved = loadState();
+  return {
+    tasks:       saved?.tasks       || JSON.parse(JSON.stringify(SEED)),
+    completions: saved?.completions || {},
+    scores:      saved?.scores      || {sergio:0, pamela:0},
+    monthly:     saved?.monthly     || {},
+    history:     saved?.history     || [],
+  };
+}
+
+let S = getState();
+let activeUser = localStorage.getItem('hm_usr') || null;
+let selDays = [];
+let currentTab = 'today';
+
+function save() {
+  // Cap history at 500
+  if (S.history.length > 500) S.history = S.history.slice(0, 500);
+  localStorage.setItem('hm2', JSON.stringify(S));
+}
+
+// ─── USER ───────────────────────────────────────────────────────────────────
+function setUser(u) {
+  resumeAC();
+  activeUser = u;
+  localStorage.setItem('hm_usr', u);
+  renderUserBar();
+}
+
+function renderUserBar() {
+  document.getElementById('bS').className = 'usr-btn' + (activeUser==='Sergio' ? ' as' : '');
+  document.getElementById('bP').className = 'usr-btn' + (activeUser==='Pamela' ? ' ap' : '');
+}
+
+// ─── COMPLETE ────────────────────────────────────────────────────────────────
+function completeTask(taskId) {
+  resumeAC();
+  if (!activeUser) { showToast('Selecciona Sergio o Pamela primero'); return; }
+  const task = S.tasks.find(t => t.id === taskId);
+  if (!task) return;
+
+  const ck = todayKey() + '_' + taskId;
+  const existing = S.completions[ck];
+
+  if (existing) {
+    // Undo only if same user
+    if (existing.user !== activeUser) {
+      showToast(`Ya la marcó ${existing.user}`);
+      return;
+    }
+    // Undo
+    delete S.completions[ck];
+    const who = existing.user.toLowerCase();
+    S.scores[who] = Math.max(0, (S.scores[who]||0) - existing.pts);
+    const mk = monthKey();
+    if (S.monthly[mk]) {
+      S.monthly[mk][who] = Math.max(0, (S.monthly[mk][who]||0) - existing.pts);
+    }
+    // Remove from history
+    S.history = S.history.filter(h => !(h.date===todayKey() && h.task===task.name && h.user===existing.user && h.time===existing.time));
+    save();
+    playUndo();
+    showToast('Desmarcado');
+    renderAll();
+    return;
+  }
+
+  // Mark done
+  const now = new Date();
+  const time = now.toLocaleTimeString('es-CO', {hour:'2-digit', minute:'2-digit'});
+  S.completions[ck] = { user: activeUser, pts: task.pts, time };
+
+  const who = activeUser.toLowerCase();
+  S.scores[who] = (S.scores[who]||0) + task.pts;
+
+  const mk = monthKey();
+  if (!S.monthly[mk]) S.monthly[mk] = {sergio:0, pamela:0};
+  S.monthly[mk][who] = (S.monthly[mk][who]||0) + task.pts;
+
+  S.history.unshift({ task: task.name, icon: task.icon||'📌', pts: task.pts, user: activeUser, date: todayKey(), time });
+
+  save();
+  playDone();
+  showToast(`+${task.pts} pts para ${activeUser}! 🎉`);
+  renderAll();
+}
+
+// ─── TASK AVAILABILITY ───────────────────────────────────────────────────────
+function availableToday(task) {
+  if (task.freq === 'daily') return true;
+  if (task.freq === 'flex')  return false;
+  if (task.freq === 'weekly') {
+    const dow = new Date().getDay();
+    return Array.isArray(task.days) && task.days.includes(dow);
+  }
+  return false;
+}
+
+function doneToday(taskId) {
+  return S.completions[todayKey() + '_' + taskId] || null;
+}
+
+// ─── RENDER ──────────────────────────────────────────────────────────────────
+function renderAll() {
+  renderUserBar();
+  renderScores();
+  renderToday();
+  renderFlex();
+  renderAdmin();
+  if (currentTab === 'hist') renderHist();
+}
+
+function renderScores() {
+  const s = S.scores.sergio || 0;
+  const p = S.scores.pamela || 0;
+  const mk = monthKey();
+  const ms = S.monthly[mk]?.sergio || 0;
+  const mp = S.monthly[mk]?.pamela || 0;
+
+  document.getElementById('ptS').textContent = s + ' pts';
+  document.getElementById('ptP').textContent = p + ' pts';
+  document.getElementById('subS').textContent = `Este mes: ${ms} pts`;
+  document.getElementById('subP').textContent = `Este mes: ${mp} pts`;
+
+  document.getElementById('scS').className = 'sc' + (s > p && s > 0 ? ' win-s' : '');
+  document.getElementById('scP').className = 'sc' + (p > s && p > 0 ? ' win-p' : '');
+
+  const now = new Date();
+  document.getElementById('hdate').textContent = now.toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long'});
+  document.getElementById('metaTxt').textContent = now.toLocaleDateString('es-CO',{month:'long',year:'numeric'});
+}
+
+function freqLabel(t) {
+  if (t.freq==='daily')  return 'Todos los días';
+  if (t.freq==='flex')   return 'Según necesidad';
+  if (t.freq==='weekly' && t.days) return t.days.map(d=>DAYS[d]).join(', ');
+  return '';
+}
+
+function taskCard(task) {
+  const done = doneToday(task.id);
+  const dClass = done ? (done.user==='Sergio' ? ' done-s' : ' done-p') : '';
+  const nClass = done ? ' struck' : '';
+  const chkClass = done ? ' done' : '';
+  const chkIcon  = done ? '✓' : '';
+  const whoBadge = done
+    ? `<span class="who ${done.user==='Sergio'?'ws':'wp'}">${done.user} · ${done.time}</span>`
+    : '';
+  return `<div class="task${dClass}" onclick="completeTask('${task.id}')">
+    <div class="t-left">
+      <div class="t-ico">${task.icon||'📌'}</div>
+      <div class="t-info">
+        <div class="t-name${nClass}">${task.name}</div>
+        ${!done ? `<div class="t-freq">${freqLabel(task)}</div>` : ''}
+      </div>
+    </div>
+    <div class="t-right">
+      ${whoBadge}
+      <span class="pts">+${task.pts}</span>
+      <div class="chk${chkClass}">${chkIcon}</div>
+    </div>
+  </div>`;
+}
+
+function renderToday() {
+  const todayTasks = S.tasks.filter(t => availableToday(t));
+  const pending = todayTasks.filter(t => !doneToday(t.id));
+  const done    = todayTasks.filter(t =>  doneToday(t.id));
+  let h = '';
+  if (!todayTasks.length) {
+    h = '<div class="empty">No hay tareas programadas para hoy.</div>';
+  } else {
+    if (pending.length) {
+      h += '<div class="sec-lbl">Pendientes</div>';
+      pending.forEach(t => h += taskCard(t));
+    }
+    if (done.length) {
+      h += '<div class="sec-lbl">Completadas hoy</div>';
+      done.forEach(t => h += taskCard(t));
+    }
+  }
+  document.getElementById('tabToday').innerHTML = h;
+}
+
+function renderFlex() {
+  const flex = S.tasks.filter(t => t.freq==='flex');
+  const pending = flex.filter(t => !doneToday(t.id));
+  const done    = flex.filter(t =>  doneToday(t.id));
+  let h = '';
+  if (!flex.length) {
+    h = '<div class="empty">No hay tareas de tipo "según necesidad".</div>';
+  } else {
+    if (pending.length) { h += '<div class="sec-lbl">Disponibles</div>'; pending.forEach(t => h += taskCard(t)); }
+    if (done.length)    { h += '<div class="sec-lbl">Hechas hoy</div>';  done.forEach(t => h += taskCard(t)); }
+    if (!pending.length && !done.length) h = '<div class="empty">Sin tareas pendientes.</div>';
+  }
+  document.getElementById('tabFlex').innerHTML = h;
+}
+
+function renderHist() {
+  const el = document.getElementById('histList');
+  if (!S.history.length) { el.innerHTML = '<div class="empty">Nada registrado aún.</div>'; return; }
+
+  // Group by date
+  const groups = {};
+  S.history.forEach(h => {
+    if (!groups[h.date]) groups[h.date] = [];
+    groups[h.date].push(h);
+  });
+
+  let html = '';
+  Object.keys(groups).sort().reverse().forEach(date => {
+    const label = new Date(date + 'T12:00:00').toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long'});
+    html += `<div class="sec-lbl" style="margin-top:14px">${label}</div>`;
+    groups[date].forEach(h => {
+      const voided = h.voided ? ' style="opacity:.45;text-decoration:line-through"' : '';
+      const vTag   = h.voided ? '<span style="font-size:10px;color:var(--text3);margin-left:2px">anulado</span>' : '';
+      html += `<div class="hist-item"${voided}>
+        <span>${h.icon||'📌'} ${h.task}${vTag}</span>
+        <span class="hist-meta">
+          <span class="who ${h.user==='Sergio'?'ws':'wp'}">${h.user}</span>
+          <span class="pts">+${h.pts}</span>
+          <span class="hist-time">${h.time}</span>
+        </span>
+      </div>`;
+    });
+  });
+  el.innerHTML = html;
+}
+
+function renderAdmin() {
+  const el = document.getElementById('admList');
+  if (!el) return;
+  if (!S.tasks.length) { el.innerHTML = '<div class="empty">Sin tareas.</div>'; return; }
+  el.innerHTML = S.tasks.map(t => `
+    <div class="adm-row">
+      <div>
+        <div style="font-size:14px">${t.icon||'📌'} ${t.name}</div>
+        <div style="font-size:11px;color:var(--text3)">${freqLabel(t)} · ${t.pts} pts</div>
+      </div>
+      <button class="btn-sm" onclick="deleteTask('${t.id}')">Eliminar</button>
+    </div>`).join('');
+}
+
+// ─── TABS ────────────────────────────────────────────────────────────────────
+function goTab(tab, btn) {
+  resumeAC();
+  currentTab = tab;
+  document.querySelectorAll('.tb').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  ['tabToday','tabFlex','tabHist','tabAdmin'].forEach(id => document.getElementById(id).style.display='none');
+  const map = {today:'tabToday', flex:'tabFlex', hist:'tabHist', admin:'tabAdmin'};
+  document.getElementById(map[tab]).style.display = '';
+  if (tab==='hist') renderHist();
+}
+
+// ─── ADMIN ───────────────────────────────────────────────────────────────────
+function onFreq() {
+  document.getElementById('dPicker').style.display =
+    document.getElementById('nFreq').value === 'weekly' ? 'flex' : 'none';
+}
+
+function toggleD(el) {
+  el.classList.toggle('on');
+  const d = parseInt(el.dataset.d);
+  selDays = el.classList.contains('on')
+    ? [...selDays, d]
+    : selDays.filter(x => x !== d);
+}
+
+const ICON_MAP = {
+  desayuno:'🍳', cama:'🛏️', cuarto:'🧹', cena:'🍽️', cocina:'🫧',
+  ropa:'🧺', colgar:'👕', doblar:'👚', aryta:'🐕', peinar:'🐾',
+  basura:'🗑️', baño:'🚿', compra:'🛒', pago:'💳', jardín:'🌿',
+  paseo:'🐕', lavar:'🫧', ordenar:'🧹',
+};
+function guessIcon(name) {
+  const n = name.toLowerCase();
+  for (const [k,v] of Object.entries(ICON_MAP)) { if (n.includes(k)) return v; }
+  return '📌';
+}
+
+function addTask() {
+  const name = document.getElementById('nName').value.trim();
+  const pts  = parseInt(document.getElementById('nPts').value) || 1;
+  const freq = document.getElementById('nFreq').value;
+  if (!name) { showToast('Escribe el nombre'); return; }
+  if (freq==='weekly' && selDays.length===0) { showToast('Selecciona al menos un día'); return; }
+
+  const id = 'tc' + Date.now();
+  const task = { id, name, icon: guessIcon(name), freq, pts };
+  if (freq==='weekly') task.days = [...selDays].sort((a,b)=>a-b);
+
+  S.tasks.push(task);
+  save();
+  renderAll();
+  showToast('Tarea agregada ✓');
+
+  document.getElementById('nName').value = '';
+  document.getElementById('nPts').value = '';
+  selDays = [];
+  document.querySelectorAll('.dchip').forEach(c => c.classList.remove('on'));
+}
+
+function deleteTask(id) {
+  if (!confirm('¿Eliminar esta tarea?')) return;
+  S.tasks = S.tasks.filter(t => t.id !== id);
+  save();
+  renderAll();
+  showToast('Tarea eliminada');
+}
+
+// ─── RESET ───────────────────────────────────────────────────────────────────
+function resetDay() {
+  const today = todayKey();
+  const todayLabel = new Date().toLocaleDateString('es-CO',{weekday:'long', day:'numeric', month:'long'});
+
+  // Find completions from today
+  const todayKeys = Object.keys(S.completions).filter(k => k.startsWith(today + '_'));
+  if (!todayKeys.length) { showToast('No hay tareas marcadas hoy'); return; }
+
+  if (!confirm(`¿Borrar todas las tareas marcadas hoy (${todayLabel})?\n\nLos puntos de hoy se descontarán del marcador. El historial queda guardado.`)) return;
+
+  // Revert scores
+  todayKeys.forEach(ck => {
+    const comp = S.completions[ck];
+    const who = comp.user.toLowerCase();
+    S.scores[who] = Math.max(0, (S.scores[who]||0) - comp.pts);
+    const mk = monthKey();
+    if (S.monthly[mk]) {
+      S.monthly[mk][who] = Math.max(0, (S.monthly[mk][who]||0) - comp.pts);
+    }
+  });
+
+  // Remove today's completions
+  todayKeys.forEach(ck => delete S.completions[ck]);
+
+  // Mark history entries as voided (keep them but tag them)
+  S.history = S.history.map(h => {
+    if (h.date === today) return { ...h, voided: true };
+    return h;
+  });
+
+  save();
+  renderAll();
+  showToast('Día reiniciado — puntos devueltos ✓');
+}
+
+function resetMonth() {
+  if (!confirm('¿Reiniciar los puntos del mes actual? El historial se mantiene.')) return;
+  const mk = monthKey();
+  S.monthly[mk] = {sergio:0, pamela:0};
+  save();
+  renderAll();
+  showToast('Mes reiniciado');
+}
+
+// ─── TOAST ───────────────────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+// ─── MIDNIGHT RESET ──────────────────────────────────────────────────────────
+// Completions are keyed by date so they auto-reset each day naturally.
+// We just need to re-render at midnight.
+function scheduleNextDay() {
+  const now = new Date();
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate()+1);
+  const ms = tomorrow - now + 500;
+  setTimeout(() => { renderAll(); scheduleNextDay(); }, ms);
+}
+scheduleNextDay();
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+renderAll();
+</script>
+
+<!--
+════════════════════════════════════════════════════════
+  FIREBASE — INSTRUCCIONES PARA SINCRONIZACIÓN EN TIEMPO REAL
+  (Actualmente la app guarda todo en localStorage del navegador.
+   Para compartir entre Sergio y Pamela, sigue estos pasos:)
+
+  1. Crea un proyecto en https://console.firebase.google.com
+  2. Activa "Realtime Database" en modo prueba
+  3. Ve a Configuración del proyecto → Agregar app web → copia el config
+  4. Reemplaza el bloque de Firebase a continuación con tu config
+  5. Descomenta el script de Firebase y comenta el localStorage
+
+  Mientras tanto, puedes usar la app desde el mismo dispositivo
+  o compartir el archivo en GitHub Pages.
+════════════════════════════════════════════════════════
+-->
+
+</body>
+</html>
