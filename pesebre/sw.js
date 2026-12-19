@@ -1,4 +1,4 @@
-const CACHE = 'pesebre-v1';
+const CACHE = 'pesebre-v2';
 const FILES = ['./', 'index.html', 'app.js', 'songs.js', 'manifest.webmanifest',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });

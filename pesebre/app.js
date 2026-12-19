@@ -123,9 +123,9 @@ async function playPad(pad) {
     try {
       const blob = await getAudio(pad.id);
       const buf = await decode(pad.id, blob);
-      const src = ctx.createBufferSource(); src.buffer = buf; src.connect(gain); src.start(t0);
-      nodes = [src]; dur = buf.duration;
-    } catch (e) { toast('No pude leer ese audio'); return; }
+      const src = ctx.createBufferSource(); src.buffer = buf; src.loop = !!pad.loop; src.connect(gain); src.start(t0);
+      nodes = [src]; dur = pad.loop ? Infinity : buf.duration;
+    } catch (e) { toast('No pude leer ese archivo. Prueba con MP3 o M4A'); return; }
   } else if (pad.song && songById[pad.song]) {
     const s = songById[pad.song], beat = 60 / s.bpm, notes = parse(s.notes);
     const len = notes.reduce((a, x) => a + x.d, 0) * beat;
@@ -152,7 +152,7 @@ async function playPad(pad) {
     return;
   }
   const me = { padId: pad.id, gain, nodes, start: t0, dur, timer: 0 };
-  me.timer = setTimeout(() => { if (cur === me) { cur = null; setNow(null); render(); } }, (dur + .3) * 1000);
+  if (isFinite(dur)) me.timer = setTimeout(() => { if (cur === me) { cur = null; setNow(null); render(); } }, (dur + .3) * 1000);
   cur = me;
   setNow(pad); render(); keepAwake();
 }
@@ -238,8 +238,8 @@ function setNow(p) {
     if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'none'; return; }
   $('#nowTitle').textContent = '♪ ' + p.title;
   const tick = () => { if (!cur) return; const el = Math.max(0, ctx.currentTime - cur.start);
-    $('#nowBar').style.width = Math.min(100, el / cur.dur * 100) + '%';
-    $('#nowSub').textContent = fmt(el) + ' / ' + fmt(cur.dur) + '';
+    $('#nowBar').style.width = isFinite(cur.dur) ? Math.min(100, el / cur.dur * 100) + '%' : '100%';
+    $('#nowSub').textContent = isFinite(cur.dur) ? fmt(el) + ' / ' + fmt(cur.dur) : fmt(el) + ' · repitiendo hasta que lo pares';
     raf = requestAnimationFrame(tick); };
   tick();
   if ('mediaSession' in navigator) {
@@ -266,7 +266,7 @@ $('#editBtn').onclick = () => { editing = !editing; $('#editBtn').classList.togg
 let editPad = null, editIcon = '', pendingBlob = undefined;
 function openSheet(p) {
   editPad = p; editIcon = p.icon; pendingBlob = undefined;
-  $('#shTitle').textContent = 'Editar pad'; $('#shName').value = p.title;
+  $('#shTitle').textContent = 'Editar pad'; $('#shName').value = p.title; $('#shLoop').checked = !!p.loop;
   $('#shAudioInfo').textContent = hasAudio.has(p.id) ? 'Audio: tu grabación cargada ✅' : (p.song ? 'Audio: melodía sintetizada' : 'Audio: vacío');
   const em = $('#shEmojis'); em.innerHTML = '';
   EMOJIS.forEach(e => { const b = document.createElement('button'); b.textContent = e; if (e === editIcon) b.className = 'sel';
@@ -283,7 +283,7 @@ $('#shFile').onchange = e => { const f = e.target.files[0]; if (!f) return; pend
   e.target.value = ''; };
 $('#shClear').onclick = () => { pendingBlob = null; $('#shAudioInfo').textContent = editPad.song ? 'Volverá a la melodía sintetizada' : 'Quedará vacío'; };
 $('#shSave').onclick = async () => {
-  const p = editPad; p.title = $('#shName').value.trim() || p.title; p.icon = editIcon;
+  const p = editPad; p.title = $('#shName').value.trim() || p.title; p.icon = editIcon; p.loop = $('#shLoop').checked;
   if (p.title !== 'Tu villancico' && p.sub === 'Toca ✏️ para cargar') p.sub = '';
   try {
     if (pendingBlob) { await putAudio(p.id, pendingBlob); hasAudio.add(p.id); }
