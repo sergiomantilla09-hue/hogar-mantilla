@@ -213,14 +213,14 @@ function render() {
     g.appendChild(b);
   });
   $('#importCard').style.display = tracks.length ? 'none' : '';
-  $('#libInfo').textContent = tracks.length ? `${tracks.length} villancicos en este teléfono` : '';
+  $('#libInfo').textContent = tracks.length ? `${tracks.length} villancicos guardados aquí` : '';
 }
 $('#editBtn').onclick = () => { editing = !editing; $('#editBtn').classList.toggle('on', editing); $('#editTools').style.display = editing ? '' : 'none';
   toast(editing ? 'Toca un villancico para renombrarlo o quitarlo' : 'Listo'); render(); };
 const pick = () => $('#importFile').click();
 $('#importCard').onclick = pick; $('#importMore').onclick = pick;
 $('#importFile').onchange = e => { importFiles(e.target.files); e.target.value = ''; };
-$('#clearAll').onclick = async () => { if (!confirm('¿Quitar todos los villancicos de este teléfono? (Los gozos se quedan)')) return;
+$('#clearAll').onclick = async () => { if (!confirm('¿Quitar todos los villancicos de este dispositivo? (Los gozos se quedan)')) return;
   stopAll(); await clearTracks(); tracks = []; render(); toast('Biblioteca vacía'); };
 
 let editPad = null;
