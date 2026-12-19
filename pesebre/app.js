@@ -39,21 +39,24 @@ const BLOCK = /burrito\s*sabanero|^el burrito$/i; // no lo queremos
 function parseName(name) {
   const base = name.replace(/\.[^.]+$/, '');
   const m = /^(\d+)\s*[-.]?\s*(.*)$/.exec(base);
-  return { n: m ? +m[1] : 999, title: (m ? m[2] : base).trim() || base };
+  let title = (m ? m[2] : base).replace(/\(\d+\)/g, '').replace(/\d{3}$/, '').replace(/\s+/g, ' ').replace(/^[\s-]+|[\s-]+$/g, '');
+  return { n: m ? +m[1] : 999, title: title ? title[0].toUpperCase() + title.slice(1) : base };
 }
 async function importFiles(files) {
   files = [...files].filter(f => /audio|video\/mp4/.test(f.type) || /\.(mp3|m4a|mp4|wav|aac|ogg)$/i.test(f.name));
   if (!files.length) return;
   try { await navigator.storage?.persist?.(); } catch {}
   const have = new Set(tracks.map(t => t.name + ':' + t.size));
-  let done = 0, added = 0, skipped = 0;
+  let done = 0, added = 0, skipped = 0; const fresh = new Set();
   for (const f of files) {
     done++; toast(`Importando ${done} de ${files.length}…`, 60000);
     const { n, title } = parseName(f.name);
     if (BLOCK.test(title)) { skipped++; continue; }
     if (have.has(f.name + ':' + f.size)) continue;
+    // si ya hay una versión con el mismo número, la reemplaza (p. ej. original en vez de comprimida)
+    if (n !== 999) for (const old of tracks.filter(x => x.n === n && !fresh.has(x.id))) { try { await delTrack(old.id); } catch {} tracks = tracks.filter(x => x.id !== old.id); }
     const t = { id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), n, title, name: f.name, size: f.size, blob: f };
-    try { await putTrack(t); tracks.push(t); added++; } catch (e) { toast('El teléfono no tiene espacio para más canciones'); break; }
+    try { await putTrack(t); tracks.push(t); fresh.add(t.id); added++; } catch (e) { toast('El teléfono no tiene espacio para más canciones'); break; }
   }
   tracks.sort((a, b) => a.n - b.n || a.title.localeCompare(b.title));
   render(); toast(`Listo: ${added} canciones agregadas` + (skipped ? ` (${skipped} omitidas)` : ''));
