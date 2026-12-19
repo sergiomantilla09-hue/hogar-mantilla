@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Pesebre Pads</title>
+<meta name="theme-color" content="#0b1430">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pesebre Pads">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+  :root{
+    --bg1:#0b1430; --bg2:#1a0f2e; --gold:#f4c95d; --gold2:#ffe7a3; --red:#c8323c;
+    --green:#1f7a4d; --text:#fdf6e3; --muted:#b9b3c9; --pad:#16203f;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+  html,body{margin:0;height:100%;background:radial-gradient(120% 80% at 50% 0%,#24305e 0%,var(--bg1) 45%,var(--bg2) 100%) fixed;color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
+  #snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+  .wrap{position:relative;z-index:1;max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 18px)}
+  header{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  header h1{font-family:Georgia,"Times New Roman",serif;font-size:24px;margin:0;color:var(--gold2);letter-spacing:.5px;flex:1;
+    text-shadow:0 0 18px rgba(244,201,93,.45)}
+  header h1 small{display:block;font:500 12px -apple-system,sans-serif;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase}
+  .iconbtn{width:42px;height:42px;border-radius:12px;border:1px solid rgba(244,201,93,.35);background:rgba(255,255,255,.05);
+    color:var(--gold2);font-size:19px;display:grid;place-items:center;cursor:pointer}
+  .iconbtn.on{background:var(--gold);color:#2a1a00}
+  .now{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.25);
+    border:1px solid rgba(255,255,255,.07);margin-bottom:12px;min-height:54px}
+  .now .t{flex:1;min-width:0}
+  .now .t b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .now .t span{font-size:12px;color:var(--muted)}
+  .bar{height:4px;background:rgba(255,255,255,.1);border-radius:3px;margin-top:6px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--red))}
+  .stop{border:none;border-radius:12px;background:var(--red);color:#fff;font-weight:700;font-size:15px;padding:0 16px;height:42px;
+    box-shadow:0 0 0 0 rgba(200,50,60,.6);cursor:pointer}
+  .stop:active{transform:scale(.96)}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .pad{position:relative;aspect-ratio:1/1;border-radius:18px;border:1px solid rgba(255,255,255,.08);
+    background:linear-gradient(160deg,#22305c,var(--pad) 60%,#0f1630);color:var(--text);padding:8px;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+    box-shadow:inset 0 2px 0 rgba(255,255,255,.07),0 6px 14px rgba(0,0,0,.35);transition:transform .08s,box-shadow .2s;overflow:hidden}
+  .pad:active{transform:scale(.95)}
+  .pad .ic{font-size:30px;line-height:1;margin-bottom:6px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.4))}
+  .pad .nm{font-size:12.5px;font-weight:650;line-height:1.15}
+  .pad .sb{font-size:10px;color:var(--muted);margin-top:3px}
+  .pad .num{position:absolute;top:6px;left:9px;font-size:10px;color:rgba(255,255,255,.35);font-weight:700}
+  .pad .tag{position:absolute;top:6px;right:8px;font-size:9px;padding:1px 5px;border-radius:6px;background:rgba(31,122,77,.85)}
+  .pad.empty{border-style:dashed;border-color:rgba(244,201,93,.3);background:rgba(255,255,255,.03)}
+  .pad.empty .ic{opacity:.55}
+  .pad.playing{border-color:var(--gold);box-shadow:0 0 22px rgba(244,201,93,.55),inset 0 0 26px rgba(244,201,93,.25);
+    background:linear-gradient(160deg,#5a3b12,#2c1f0c 70%)}
+  .pad.playing::after{content:"";position:absolute;inset:0;border-radius:18px;border:2px solid var(--gold);animation:pulse 1s infinite}
+  .pad.edit{outline:2px dashed var(--gold);outline-offset:-5px}
+  @keyframes pulse{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.08)}}
+  h2{font:600 12px -apple-system,sans-serif;letter-spacing:1.6px;text-transform:uppercase;color:var(--gold);margin:18px 2px 8px}
+  .prayer{width:100%;border-radius:20px;border:1px solid rgba(159,180,255,.25);padding:16px;cursor:pointer;color:var(--text);
+    background:linear-gradient(135deg,#1c2a5a,#2b1f4d);display:flex;align-items:center;gap:14px;text-align:left;
+    box-shadow:0 8px 20px rgba(0,0,0,.35)}
+  .prayer .ic{font-size:34px}
+  .prayer b{font-size:16px;display:block}
+  .prayer span{font-size:12px;color:var(--muted)}
+  .prayer.on{background:linear-gradient(135deg,#3a4f9a,#5a3c8f);border-color:#c8d4ff;box-shadow:0 0 28px rgba(160,180,255,.45)}
+  .prayer.fading{opacity:.7}
+  .row{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:13px;color:var(--muted)}
+  .row input[type=range]{flex:1;accent-color:var(--gold)}
+  .hint{font-size:11.5px;color:var(--muted);text-align:center;margin-top:16px;line-height:1.5}
+  /* hoja de edición */
+  .sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;z-index:5}
+  .sheet.show{display:flex}
+  .sheet .box{width:100%;max-width:560px;margin:0 auto;background:#141c38;border-radius:22px 22px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom) + 18px);
+    border-top:1px solid rgba(244,201,93,.3)}
+  .sheet h3{margin:0 0 12px;color:var(--gold2);font-family:Georgia,serif}
+  .sheet label{font-size:12px;color:var(--muted);display:block;margin:10px 0 4px}
+  .sheet input[type=text]{width:100%;padding:11px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:#0d1430;color:var(--text);font-size:16px;user-select:text;-webkit-user-select:text}
+  .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .btn{flex:1;min-width:120px;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.15);background:#22305c;color:var(--text);font-size:14px;font-weight:600;cursor:pointer;text-align:center}
+  .btn.gold{background:var(--gold);color:#2a1a00;border:none}
+  .btn.red{background:transparent;border-color:var(--red);color:#ff9aa0}
+  .emojis{display:flex;gap:6px;flex-wrap:wrap}
+  .emojis button{font-size:22px;width:42px;height:42px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:#0d1430;cursor:pointer}
+  .emojis button.sel{border-color:var(--gold);background:#3a2c0d}
+  .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);background:#000c;color:#fff;
+    padding:10px 16px;border-radius:12px;font-size:13px;z-index:9;opacity:0;transition:opacity .3s;pointer-events:none}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div class="wrap">
+  <header>
+    <h1><small>Novena · Pesebre · Belén</small>Pesebre Pads</h1>
+    <button class="iconbtn" id="editBtn" title="Editar pads" aria-label="Editar pads">✏️</button>
+  </header>
+
+  <div class="now">
+    <div class="t">
+      <b id="nowTitle">Toca un pad para empezar</b>
+      <span id="nowSub">Cada villancico suena hasta el final</span>
+      <div class="bar"><i id="nowBar"></i></div>
+    </div>
+    <button class="stop" id="stopBtn">■ Parar</button>
+  </div>
+
+  <h2>Villancicos</h2>
+  <div class="grid" id="grid"></div>
+
+  <h2>Fondo para orar</h2>
+  <button class="prayer" id="prayerBtn">
+    <div class="ic">🙏</div>
+    <div><b id="prayerTitle">Música de fondo</b><span id="prayerSub">Toca para empezar · al parar se apaga suavecito</span></div>
+  </button>
+  <div class="row">🔈<input type="range" id="prayerVol" min="0" max="100" value="55">🔊</div>
+
+  <h2>Volumen villancicos</h2>
+  <div class="row">🔈<input type="range" id="songVol" min="0" max="100" value="85">🔊</div>
+
+  <p class="hint">Con ✏️ puedes ponerle a cualquier pad tu propia grabación (MP3 o M4A desde el celular).<br>Se guarda en este teléfono y funciona sin internet.</p>
+</div>
+
+<div class="sheet" id="sheet">
+  <div class="box">
+    <h3 id="shTitle">Editar pad</h3>
+    <label>Nombre</label>
+    <input type="text" id="shName" maxlength="40">
+    <label>Ícono</label>
+    <div class="emojis" id="shEmojis"></div>
+    <label id="shAudioInfo">Audio</label>
+    <input type="file" id="shFile" accept="audio/*" hidden>
+    <div class="btns">
+      <button class="btn" id="shLoad">🎵 Cargar audio</button>
+      <button class="btn red" id="shClear">Quitar audio</button>
+    </div>
+    <div class="btns">
+      <button class="btn" id="shCancel">Cancelar</button>
+      <button class="btn gold" id="shSave">Guardar</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="songs.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
