@@ -1,0 +1,10 @@
+<!DOCTYPE html><html><body style="font:20px sans-serif">
+<p id="s">cargando…</p>
+<audio id="a" controls preload="auto" src="https://drive.usercontent.google.com/download?id=1gjm9gOg8Qax33BvmD3GXLKYWke6kJVxA&export=download"></audio>
+<p id="b">cargando…</p>
+<audio id="c" controls preload="auto" src="https://drive.google.com/uc?export=download&id=1gjm9gOg8Qax33BvmD3GXLKYWke6kJVxA"></audio>
+<script>
+for (const [a,s] of [['a','s'],['c','b']]) { const el=document.getElementById(a), o=document.getElementById(s);
+ el.onloadedmetadata=()=>o.textContent=a+': OK duracion '+Math.round(el.duration)+'s';
+ el.onerror=()=>o.textContent=a+': ERROR '+(el.error&&el.error.code); }
+</script></body></html>
