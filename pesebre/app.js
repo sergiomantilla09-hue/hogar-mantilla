@@ -7,14 +7,15 @@ const EMOJIS = ['🕯️','🔔','⭐','👼','🎄','🐟','🐑','🫏','🐂'
 
 /* ---------- Pads (configuración guardada) ---------- */
 const DEFAULT_PADS = [
-  ...SONGS.map(s => ({ id: s.id, title: s.title, sub: s.sub, icon: s.icon, song: s.id })),
+  { id: 'gozos', title: 'Ven, ven, ven', sub: 'Gozos al Niño', icon: '🕯️', file: 'audio/gozos.mp3', loop: true },
+  ...SONGS.filter(s => s.id !== 'ven').map(s => ({ id: s.id, title: s.title, sub: s.sub, icon: s.icon, song: s.id })),
   ...[1,2,3,4,5,6].map(i => ({ id: 'mio' + i, title: 'Tu villancico', sub: 'Toca ✏️ para cargar', icon: '🎶', song: null }))
 ];
 let pads;
-try { pads = JSON.parse(localStorage.getItem('pads.v1')) || DEFAULT_PADS; } catch { pads = DEFAULT_PADS; }
+try { pads = JSON.parse(localStorage.getItem('pads.v2')) || DEFAULT_PADS; } catch { pads = DEFAULT_PADS; }
 // asegura que pads nuevos de futuras versiones aparezcan
 DEFAULT_PADS.forEach(d => { if (!pads.find(p => p.id === d.id)) pads.push(d); });
-const savePads = () => { try { localStorage.setItem('pads.v1', JSON.stringify(pads)); } catch {} };
+const savePads = () => { try { localStorage.setItem('pads.v2', JSON.stringify(pads)); } catch {} };
 
 /* ---------- IndexedDB para audios propios ---------- */
 const db = new Promise((res, rej) => {
@@ -119,9 +120,9 @@ async function playPad(pad) {
   const t0 = ctx.currentTime + .08;
   let nodes = [], dur = 0;
 
-  if (hasAudio.has(pad.id)) {
+  if (hasAudio.has(pad.id) || pad.file) {
     try {
-      const blob = await getAudio(pad.id);
+      const blob = hasAudio.has(pad.id) ? await getAudio(pad.id) : await (await fetch(pad.file)).blob();
       const buf = await decode(pad.id, blob);
       const src = ctx.createBufferSource(); src.buffer = buf; src.loop = !!pad.loop; src.connect(gain); src.start(t0);
       nodes = [src]; dur = pad.loop ? Infinity : buf.duration;
@@ -222,7 +223,7 @@ let editing = false, raf = 0;
 function render() {
   const g = $('#grid'); g.innerHTML = '';
   pads.forEach((p, i) => {
-    const custom = hasAudio.has(p.id), empty = !custom && !p.song;
+    const custom = hasAudio.has(p.id), empty = !custom && !p.song && !p.file;
     const b = document.createElement('button');
     b.className = 'pad' + (empty ? ' empty' : '') + (cur && cur.padId === p.id ? ' playing' : '') + (editing ? ' edit' : '');
     b.innerHTML = `<span class="num">${i + 1}</span>${custom ? '<span class="tag">MP3</span>' : ''}
@@ -267,7 +268,7 @@ let editPad = null, editIcon = '', pendingBlob = undefined;
 function openSheet(p) {
   editPad = p; editIcon = p.icon; pendingBlob = undefined;
   $('#shTitle').textContent = 'Editar pad'; $('#shName').value = p.title; $('#shLoop').checked = !!p.loop;
-  $('#shAudioInfo').textContent = hasAudio.has(p.id) ? 'Audio: tu grabación cargada ✅' : (p.song ? 'Audio: melodía sintetizada' : 'Audio: vacío');
+  $('#shAudioInfo').textContent = hasAudio.has(p.id) ? 'Audio: tu grabación cargada ✅' : (p.file ? 'Audio: grabación incluida' : p.song ? 'Audio: melodía sintetizada' : 'Audio: vacío');
   const em = $('#shEmojis'); em.innerHTML = '';
   EMOJIS.forEach(e => { const b = document.createElement('button'); b.textContent = e; if (e === editIcon) b.className = 'sel';
     b.onclick = () => { editIcon = e; [...em.children].forEach(c => c.className = ''); b.className = 'sel'; }; em.appendChild(b); });
