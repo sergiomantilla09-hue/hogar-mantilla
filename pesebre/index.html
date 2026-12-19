@@ -87,6 +87,16 @@
   .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 20px);transform:translateX(-50%);background:#000c;color:#fff;
     padding:10px 16px;border-radius:12px;font-size:13px;z-index:9;opacity:0;transition:opacity .3s;pointer-events:none}
   .toast.show{opacity:1}
+  .ctrls{display:flex;justify-content:center;align-items:center;gap:14px;margin:-2px 0 6px}
+  .cbtn{width:52px;height:52px;border-radius:50%;border:1px solid rgba(244,201,93,.35);background:rgba(255,255,255,.06);color:var(--gold2);font-size:20px;cursor:pointer}
+  .cbtn.big{width:66px;height:66px;font-size:26px;background:var(--gold);color:#2a1a00;border:none;box-shadow:0 0 18px rgba(244,201,93,.45)}
+  .cbtn.on{background:#3a2c0d;border-color:var(--gold);box-shadow:0 0 12px rgba(244,201,93,.5)}
+  .importCard{width:100%;margin-top:10px;display:flex;gap:14px;align-items:center;text-align:left;padding:16px;border-radius:18px;border:1px dashed rgba(244,201,93,.5);background:rgba(244,201,93,.08);color:var(--text);cursor:pointer}
+  .importCard b{display:block;font-size:16px;color:var(--gold2);margin-bottom:4px}
+  .importCard span{font-size:12px;color:var(--muted);line-height:1.4}
+  #nowBarWrap{cursor:pointer;height:6px}
+  .stop{width:46px;padding:0;font-size:18px}
+  .pad .nm{font-size:12px}
 </style>
 </head>
 <body>
@@ -99,15 +109,31 @@
 
   <div class="now">
     <div class="t">
-      <b id="nowTitle">Toca un pad para empezar</b>
-      <span id="nowSub">Cada villancico suena hasta el final</span>
-      <div class="bar"><i id="nowBar"></i></div>
+      <b id="nowTitle">Toca un pad o ▶ para empezar</b>
+      <span id="nowSub"></span>
+      <div class="bar" id="nowBarWrap"><i id="nowBar"></i></div>
     </div>
-    <button class="stop" id="stopBtn">■ Parar</button>
+    <button class="stop" id="stopBtn">■</button>
+  </div>
+  <div class="ctrls">
+    <button class="cbtn" id="btnShuffle" aria-label="Aleatorio">🔀</button>
+    <button class="cbtn" id="btnPrev" aria-label="Anterior">⏮</button>
+    <button class="cbtn big" id="btnPlay" aria-label="Reproducir todo">▶</button>
+    <button class="cbtn" id="btnNext" aria-label="Siguiente">⏭</button>
   </div>
 
-  <h2>Villancicos</h2>
+  <h2>Villancicos <span id="libInfo" style="text-transform:none;letter-spacing:0;color:var(--muted);font-weight:400"></span></h2>
+  <div id="editTools" class="btns" style="display:none;margin:0 0 10px">
+    <button class="btn" id="importMore">📥 Importar más</button>
+    <button class="btn red" id="clearAll">Quitar todos</button>
+  </div>
   <div class="grid" id="grid"></div>
+  <button class="importCard" id="importCard">
+    <div style="font-size:34px">📥</div>
+    <div><b id="importBtn">Importar villancicos</b>
+    <span>Una sola vez: en Archivos › OneDrive › Escritorio › Villancicos › <i>Para la app</i>, toca «Seleccionar», luego «Seleccionar todo» y «Abrir».</span></div>
+  </button>
+  <input type="file" id="importFile" accept="audio/*,.mp3,.m4a,.mp4" multiple hidden>
 
   <h2>Fondo para orar</h2>
   <button class="prayer" id="prayerBtn">
@@ -117,24 +143,21 @@
   <div class="row">🔈<input type="range" id="prayerVol" min="0" max="100" value="55">🔊</div>
 
   <h2>Volumen villancicos</h2>
-  <div class="row">🔈<input type="range" id="songVol" min="0" max="100" value="85">🔊</div>
+  <div class="row">🔈<input type="range" id="songVol" min="0" max="100" value="100">🔊</div>
 
-  <p class="hint">Con ✏️ puedes ponerle a cualquier pad tu propia grabación (MP3, M4A o un video MP4 desde el celular).<br>Se guarda en este teléfono y funciona sin internet.</p>
+  <p class="hint">Para que suene en Alexa: di «Alexa, empareja» y conéctala desde el Bluetooth del celular.<br>
+  Gozos: grabación de Alvaro Ovalle, licencia <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/deed.es" style="color:var(--gold)">CC BY-NC-ND 4.0</a>
+  (<a href="https://archive.org/details/ven-a-nuestras-almas" style="color:var(--gold)">Internet Archive</a>).<br>
+  Los demás villancicos se guardan solo en este teléfono.</p>
 </div>
 
 <div class="sheet" id="sheet">
   <div class="box">
-    <h3 id="shTitle">Editar pad</h3>
+    <h3>Editar villancico</h3>
     <label>Nombre</label>
-    <input type="text" id="shName" maxlength="40">
-    <label>Ícono</label>
-    <div class="emojis" id="shEmojis"></div>
-    <label id="shAudioInfo">Audio</label>
-    <input type="file" id="shFile" accept="audio/*,video/mp4,video/quicktime,.mp3,.m4a,.mp4,.mov,.wav" hidden>
-    <label style="display:flex;align-items:center;gap:10px;font-size:14px;color:var(--text);margin-top:12px"><input type="checkbox" id="shLoop" style="width:22px;height:22px;accent-color:#f4c95d"> Repetir hasta que lo pare</label>
+    <input type="text" id="shName" maxlength="60">
     <div class="btns">
-      <button class="btn" id="shLoad">🎵 Cargar audio</button>
-      <button class="btn red" id="shClear">Quitar audio</button>
+      <button class="btn red" id="shDelete">Quitar de la app</button>
     </div>
     <div class="btns">
       <button class="btn" id="shCancel">Cancelar</button>
@@ -144,7 +167,6 @@
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="songs.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

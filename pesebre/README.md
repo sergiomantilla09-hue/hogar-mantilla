@@ -1,10 +1,8 @@
 # Pesebre Pads 🎄
 
-PWA de pads navideños para la Novena de Aguinaldos.
+PWA de villancicos para la Novena de Aguinaldos.
 
-- 6 villancicos tradicionales (dominio público) sintetizados en el navegador.
-- 6 pads libres para cargar tus propias grabaciones (se guardan en el teléfono).
-- Fondo para orar que, al detenerlo, se apaga de a poquito (7 s).
-- Funciona sin internet una vez instalada (Compartir → Agregar a inicio).
-
-Las melodías están en `songs.js` (formato `NOTA:tiempos`), fáciles de corregir.
+- Pad 1: «Ven, ven, ven» (Gozos al Niño), grabación de Alvaro Ovalle, CC BY-NC-ND 4.0 — https://archive.org/details/ven-a-nuestras-almas
+- Los demás villancicos se importan una vez desde el teléfono y quedan guardados solo en ese dispositivo (no están en este repositorio).
+- Reproductor: ▶ todo en orden, 🔀 aleatorio, ⏭ ⏮, ■ parar. Controles también en la pantalla bloqueada.
+- Fondo para orar que se apaga suavemente al detenerlo.
