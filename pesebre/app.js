@@ -42,24 +42,33 @@ function parseName(name) {
   let title = (m ? m[2] : base).replace(/\(\d+\)/g, '').replace(/\d{3}$/, '').replace(/\s+/g, ' ').replace(/^[\s-]+|[\s-]+$/g, '');
   return { n: m ? +m[1] : 999, title: title ? title[0].toUpperCase() + title.slice(1) : base };
 }
-async function importFiles(files) {
-  files = [...files].filter(f => /audio|video\/mp4/.test(f.type) || /\.(mp3|m4a|mp4|wav|aac|ogg)$/i.test(f.name));
-  if (!files.length) return;
+async function importFiles(fileList) {
+  const all = [...fileList];
+  const files = all.filter(f => /^(audio|video\/mp4)/.test(f.type) || /\.(mp3|m4a|mp4|wav|aac|ogg)$/i.test(f.name));
+  if (!files.length) { toast(all.length ? 'Esos archivos no son canciones (MP3/M4A)' : 'No llegó ningún archivo, intenta de nuevo', 4000); return; }
+  toast(`Recibí ${files.length} canciones, guardando…`, 60000);
   try { await navigator.storage?.persist?.(); } catch {}
   const have = new Set(tracks.map(t => t.name + ':' + t.size));
-  let done = 0, added = 0, skipped = 0; const fresh = new Set();
+  const fresh = new Set();
+  let done = 0, added = 0, skipped = 0, failed = 0, lastErr = '';
   for (const f of files) {
-    done++; toast(`Importando ${done} de ${files.length}…`, 60000);
+    done++; toast(`Guardando ${done} de ${files.length}…`, 60000);
     const { n, title } = parseName(f.name);
     if (BLOCK.test(title)) { skipped++; continue; }
     if (have.has(f.name + ':' + f.size)) continue;
-    // si ya hay una versión con el mismo número, la reemplaza (p. ej. original en vez de comprimida)
+    let blob;
+    try { // copia real del archivo: Safari en iPhone no deja guardar el archivo del selector tal cual
+      blob = new Blob([await f.arrayBuffer()], { type: f.type || 'audio/mpeg' });
+    } catch (e) { failed++; lastErr = 'no pude leer ' + f.name; continue; }
     if (n !== 999) for (const old of tracks.filter(x => x.n === n && !fresh.has(x.id))) { try { await delTrack(old.id); } catch {} tracks = tracks.filter(x => x.id !== old.id); }
-    const t = { id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), n, title, name: f.name, size: f.size, blob: f };
-    try { await putTrack(t); tracks.push(t); fresh.add(t.id); added++; } catch (e) { toast('El teléfono no tiene espacio para más canciones'); break; }
+    const t = { id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), n, title, name: f.name, size: f.size, blob };
+    try { await putTrack(t); tracks.push(t); fresh.add(t.id); added++; }
+    catch (e) { failed++; lastErr = (e && (e.name + ': ' + e.message)) || 'error'; if (/quota/i.test(lastErr)) break; }
+    if (done % 5 === 0) { tracks.sort((a, b) => a.n - b.n || a.title.localeCompare(b.title)); render(); }
   }
   tracks.sort((a, b) => a.n - b.n || a.title.localeCompare(b.title));
-  render(); toast(`Listo: ${added} canciones agregadas` + (skipped ? ` (${skipped} omitidas)` : ''));
+  render();
+  toast(`Listo: ${added} guardadas` + (skipped ? `, ${skipped} omitidas` : '') + (failed ? `, ${failed} con error (${lastErr})` : ''), failed ? 12000 : 4000);
 }
 
 /* ---------- Reproductor ---------- */
@@ -222,7 +231,8 @@ $('#editBtn').onclick = () => { editing = !editing; $('#editBtn').classList.togg
   toast(editing ? 'Toca un villancico para renombrarlo o quitarlo' : 'Listo'); render(); };
 const pick = () => $('#importFile').click();
 $('#importCard').onclick = pick; $('#importMore').onclick = pick;
-$('#importFile').onchange = e => { importFiles(e.target.files); e.target.value = ''; };
+$('#importFile').addEventListener('change', e => { const fl = [...e.target.files]; importFiles(fl).finally(() => { e.target.value = ''; }); });
+$('#importFile').addEventListener('input', () => {});
 $('#clearAll').onclick = async () => { if (!confirm('¿Quitar todos los villancicos de este dispositivo? (Los gozos se quedan)')) return;
   stopAll(); await clearTracks(); tracks = []; render(); toast('Biblioteca vacía'); };
 
