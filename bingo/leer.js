@@ -23,7 +23,7 @@ const Leer = (() => {
     return (g[k] * (1 - a) + g[k + 1] * a) * (1 - b) + (g[k + im.w] * (1 - a) + g[k + im.w + 1] * a) * b;
   }
   // componentes conectados (8 vecinos)
-  function comps(m, w, h) {
+  function comps(m, w, h, cuatro) {
     const lab = new Int32Array(w * h), out = [], st = [];
     for (let s = 0; s < m.length; s++) {
       if (!m[s] || lab[s]) continue;
@@ -35,6 +35,7 @@ const Leer = (() => {
         if (x + y < c.e[0][0]) c.e[0] = [x + y, x, y]; if (x - y > c.e[1][0]) c.e[1] = [x - y, x, y];
         if (x + y > c.e[2][0]) c.e[2] = [x + y, x, y]; if (x - y < c.e[3][0]) c.e[3] = [x - y, x, y];
         for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) {
+          if (cuatro && i && j) continue;
           const X = x + i, Y = y + j; if (X < 0 || Y < 0 || X >= w || Y >= h) continue;
           const q = Y * w + X; if (m[q] && !lab[q]) { lab[q] = id; st.push(q); }
         }
@@ -68,8 +69,46 @@ const Leer = (() => {
     return best;
   }
 
-  function buscar(cv) {
-    const k = Math.min(1, 1100 / Math.max(cv.width, cv.height)), t = document.createElement('canvas');
+  // homografía por mínimos cuadrados: pares [u, v, x, y]
+  function ajustar(P) {
+    const A = Array.from({ length: 8 }, () => new Float64Array(9));
+    for (const [u, v, x, y] of P) for (const f of [[u, v, 1, 0, 0, 0, -u * x, -v * x, x], [0, 0, 0, u, v, 1, -u * y, -v * y, y]])
+      for (let i = 0; i < 8; i++) for (let j = 0; j < 9; j++) A[i][j] += f[i] * f[j];
+    for (let i = 0; i < 8; i++) {
+      let p = i; for (let k = i + 1; k < 8; k++) if (Math.abs(A[k][i]) > Math.abs(A[p][i])) p = k;
+      [A[i], A[p]] = [A[p], A[i]]; if (Math.abs(A[i][i]) < 1e-9) return null;
+      for (let k = 0; k < 8; k++) if (k !== i) { const f = A[k][i] / A[i][i]; for (let j = i; j < 9; j++) A[k][j] -= f * A[i][j]; }
+    }
+    const t = A.map((f, i) => f[8] / f[i]);
+    return (u, v) => { const z = t[6] * u + t[7] * v + 1; return { x: (t[0] * u + t[1] * v + t[2]) / z, y: (t[3] * u + t[4] * v + t[5]) / z }; };
+  }
+  // las casillas mismas: manchas claras del mismo tamaño puestas en 5 x 5. Sirve con marcos gruesos.
+  function porCasillas(m, w, h) {
+    const inv = m.map(v => 1 - v), cs = comps(inv, w, h, true).out.map(c => ({ w: c.x1 - c.x0 + 1, h: c.y1 - c.y0 + 1, x: (c.x0 + c.x1) / 2, y: (c.y0 + c.y1) / 2, n: c.n }))
+      .filter(c => c.w > w * .022 && c.w < w * .24 && c.h > h * .015 && c.h < h * .24 && c.w / c.h > .5 && c.w / c.h < 2.2 && c.n > c.w * c.h * .3), res = [];
+    for (const s of cs) {
+      if (s.u) continue;
+      const g = [s]; s.u = 1; s.f = s.c = 0;
+      for (let k = 0; k < g.length; k++) { const a = g[k];
+        for (const b of cs) { if (b.u || Math.abs(b.w / a.w - 1) > .25 || Math.abs(b.h / a.h - 1) > .25) continue;
+          const dx = (b.x - a.x) / a.w, dy = (b.y - a.y) / a.h, ix = Math.round(dx), iy = Math.round(dy);
+          if (Math.abs(ix) + Math.abs(iy) !== 1 || Math.abs(dx - ix) > .28 || Math.abs(dy - iy) > .28) continue;
+          b.u = 1; b.f = a.f + iy; b.c = a.c + ix; g.push(b); } }
+      if (g.length < 15) continue;
+      const c0 = Math.min(...g.map(c => c.c)), c1 = Math.max(...g.map(c => c.c)), f0 = Math.min(...g.map(c => c.f)), f1 = Math.max(...g.map(c => c.f));
+      if (c1 - c0 !== 4 || f1 - f0 < 4 || f1 - f0 > 6) continue;
+      let P = g.filter(c => c.f > f1 - 5).map(c => [(c.c - c0 + .5) / 5, (c.f - f1 + 4.5) / 5, c.x, c.y]); if (P.length < 14) continue;
+      let H = ajustar(P); if (!H) continue;
+      const err = p => { const q = H(p[0], p[1]); return Math.hypot(q.x - p[2], q.y - p[3]); }, Q = P.filter(p => err(p) < s.w * .08); if (Q.length >= 12) H = ajustar(Q) || H;
+      res.push([H(0, 0), H(1, 0), H(1, 1), H(0, 1)]);
+    }
+    return res;
+  }
+
+  // si el cartón salió lejos, las rayas finas se pierden al achicar: segundo intento con más detalle
+  const buscar = cv => { const q = buscarA(cv, 1100); return q.length || Math.max(cv.width, cv.height) < 1300 ? q : buscarA(cv, 2200); };
+  function buscarA(cv, lado) {
+    const k = Math.min(1, lado / Math.max(cv.width, cv.height)), t = document.createElement('canvas');
     t.width = Math.round(cv.width * k); t.height = Math.round(cv.height * k);
     t.getContext('2d').drawImage(cv, 0, 0, t.width, t.height);
     const { g, w, h } = gris(t), I = new Float64Array((w + 1) * (h + 1));
@@ -82,6 +121,8 @@ const Leer = (() => {
         const med = (I[d * W + b] - I[c * W + b] - I[d * W + a] + I[c * W + a]) / ((b - a) * (d - c));
         m[y * w + x] = signo * (med - g[y * w + x]) > 9 ? 1 : 0;
       }
+      for (const q of porCasillas(m, w, h)) res.push(q.map(p => ({ x: p.x / k, y: p.y / k })));
+      if (res.length) break;
       const { lab, out } = comps(m, w, h);
       for (const c of out) {
         if (c.x1 - c.x0 < w * .14 || c.y1 - c.y0 < h * .1) continue;
@@ -113,6 +154,13 @@ const Leer = (() => {
     let osc = 0; for (const p of v) if (p <= th) osc++;
     const inv = osc > S * S * .55, m = new Uint8Array(S * S);
     for (let i = 0; i < m.length; i++) m[i] = (v[i] <= th) !== inv ? 1 : 0;
+    // quitar los restos de raya del borde, para que no se peguen a un dígito que la toca
+    const B = S * .13 | 0, lleno = f => { let n = 0; for (let t = 0; t < S; t++) if (f(t)) n++; return n > S * .8; };
+    for (const [ini, paso] of [[0, 1], [S - 1, -1]]) for (const vert of [true, false]) {
+      let hasta = -1;
+      for (let d = 0; d < B; d++) { const e = ini + paso * d, o = d ? e - paso : e; if (lleno(t => vert ? m[t * S + e] || m[t * S + o] : m[e * S + t] || m[o * S + t])) hasta = d; }
+      for (let d = 0; d <= hasta; d++) for (let t = 0; t < S; t++) { const e = ini + paso * d; m[vert ? t * S + e : e * S + t] = 0; }
+    }
     const { lab, out } = comps(m, S, S);
     let ok = out.filter(k => { const h = k.y1 - k.y0 + 1, w = k.x1 - k.x0 + 1;
       return h > S * .2 && h < S * .93 && w < S * .85 && k.n > 40 && !(w < S * .09 && (k.x0 < 2 || k.x1 > S - 3)) && !(k.y0 < 1 && k.y1 > S - 2); });

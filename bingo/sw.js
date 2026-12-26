@@ -1,5 +1,5 @@
-const CACHE = 'bingo-v1';
-const FILES = ['./', 'index.html', 'app.js?v=1', 'leer.js?v=1', 'manifest.webmanifest',
+const CACHE = 'bingo-v2';
+const FILES = ['./', 'index.html', 'app.js?v=2', 'leer.js?v=2', 'manifest.webmanifest',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
   'lib/tesseract.min.js', 'lib/worker.min.js', 'lib/tesseract-core-simd-lstm.wasm.js', 'lib/eng.traineddata.gz'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
