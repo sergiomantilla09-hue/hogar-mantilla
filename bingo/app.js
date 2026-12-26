@@ -84,7 +84,7 @@ function mesa() {
   const m = medidas(W, H - (varias ? 14 : 0), Math.min(N, pp)), fg = figura()[1], una = fg.length === 1 && E.fig !== 'lleno' ? fg[0] : null;
   let h = '';
   for (let p = 0; p < N; p += pp) h += `<div class="pag ${m.h < 44 ? 'chi' : ''}" style="grid-template-columns:repeat(${Math.min(m.cs, N)},auto);${vars(m)}">${E.ct.slice(p, p + pp).map(c => { const k = falta(c);
-    return `<div class="ct ${k ? '' : 'gana'}"><div class="n"><span>${esc(c.nom)}</span><span>${k ? (k === 1 ? '¡Falta 1!' : 'Faltan ' + k) : '¡Bingo!'}</span></div>${grilla(c, { fig: una })}</div>`; }).join('')}</div>`;
+    return `<div class="ct ${k ? '' : 'gana'}"><div class="n"><span>${esc(c.nom)}</span><span>${k ? (k === 1 ? '¡1 para ganar!' : 'Faltan ' + c.n.filter(n => !volteada(n)).length) : '¡Bingo!'}</span></div>${grilla(c, { fig: una })}</div>`; }).join('')}</div>`;
   el.innerHTML = h; el.scrollLeft = x;
   let pt = $('#pts'); if (!pt) { pt = document.createElement('div'); pt.id = 'pts'; $('#app').append(pt); el.onscroll = puntos; }
   pt.hidden = !varias; pt.innerHTML = varias ? Array.from({ length: Math.ceil(N / pp) }, () => '<i></i>').join('') : ''; pt.style.top = el.getBoundingClientRect().bottom - 9 + 'px'; puntos();
