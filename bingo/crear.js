@@ -50,8 +50,7 @@ const Crear = (() => {
         z.bola(bx, by, r, '#ffffff'); z.bola(bx, by, r * .9, COL[c]); z.bola(bx, by, r * .64, '#ffffff'); z.texto(bx, by, r * 1.02, l, COL[c], 1);
         z.bola(bx - r * .5, by - r * .58, r * .1, '#ffffff');
       });
-      const gy = y + u * 2.3, g = u * .035;
-      z.caja(gx - g, gy - g, an * 5 + 2 * g, u * 5 + 2 * g, u * .16, '#ffffff');
+      const gy = y + u * 2.3, g = u * .035;   // entre casillas queda el fondo oscuro: así el lector de fotos encuentra la cuadrícula
       carton(cod).forEach((n, i) => {
         const c = i % 5, a = gx + c * an, b = gy + Math.floor(i / 5) * u;
         z.caja(a + g, b + g, an - 2 * g, u - 2 * g, u * .13, n ? CLARO[c] : ORO);

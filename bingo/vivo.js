@@ -85,26 +85,26 @@ const Vivo = (() => {
   function inicio() {
     form = { paso: 'inicio' };
     const e = abrir('cV', top_('Jugar en vivo', 'cV') + `<p class="nota">Uno canta las balotas y a toda la familia se le marcan en su celular. Cada quien ve solo sus cartones.</p>
-      <button class="bt p" id="vC">${I.mas}Crear una partida</button>
-      <label>O entra a una con su código<input class="tx cod" id="vK" maxlength="4" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="ABCD"></label>
-      <p class="err" role="alert"></p><button class="bt" id="vE">${I.sig}Entrar</button>
-      <div class="cam">¿Vas a repartir cartones impresos?<button class="bt" data-h="crear">${I.imp}Descargar cartones en PDF</button></div>`);
+      ${E.adm ? `<button class="bt p" id="vC">${I.mas}Crear una partida</button>` : ''}
+      <label>${E.adm ? 'O entra' : 'Entra'} a una con su código<input class="tx cod" id="vK" maxlength="4" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="ABCD"></label>
+      <p class="err" role="alert"></p><button class="bt ${E.adm ? '' : 'p'}" id="vE">${I.sig}Entrar</button>
+      ${E.adm ? `<div class="cam">¿Vas a repartir cartones impresos?<button class="bt" data-h="crear">${I.imp}Descargar cartones en PDF</button></div>` : `<button class="bt sut" data-h="admin">${I.lla}Soy el administrador</button>`}`);
     e.className = 'capa';
     e.onclick = v => { if (v.target.closest('#vC')) return datos({ crear: true }); if (v.target.closest('#vE')) { const c = $('#vK').value.trim().toUpperCase(); if (!/^[A-Z]{4}$/.test(c)) return err('El código de la partida tiene 4 letras.'); datos({ cod: c }); } };
   }
   const err = t => { const p = $('#cV .err'); if (p) p.textContent = t; };
   // o: {crear} | {cod} | {cambiar}
   function datos(o) {
-    const mios = (V() ? E.solo?.ct : E.ct) || [], f = form = { canto: true, k: !o.cambiar && mios.length ? 'mios' : '2', nom: E.nom || '', c1: '', c2: '', ...o };
+    const mios = (V() ? E.solo?.ct : E.ct) || [], f = form = { canto: true, k: !o.cambiar && mios.length ? 'mios' : E.adm ? '2' : 'cod', nom: E.nom || '', c1: '', c2: '', ...o };
     const seg = (n, ops) => `<div class="seg">${ops.map(([k, t]) => `<button data-${n}="${k}" aria-pressed="${String(f[n]) === k}">${t}</button>`).join('')}</div>`;
     const lee = () => { for (const k of ['nom', 'c1', 'c2']) { const x = $('#v_' + k); if (x) f[k] = x.value; } };
     const p = () => {
-      const ops = [['1', '1 nuevo'], ['2', '2 nuevos'], ['cod', 'Impreso'], ...(mios.length ? [['mios', mios.length === 1 ? 'El mío' : `Los míos (${mios.length})`]] : []), ...(f.crear || canta() ? [['0', 'Ninguno']] : [])];
+      const ops = [...(E.adm ? [['1', '1 nuevo'], ['2', '2 nuevos']] : []), ['cod', E.adm ? 'Impreso' : 'Con código'], ...(mios.length ? [['mios', mios.length === 1 ? 'El mío' : `Los míos (${mios.length})`]] : []), ...(f.crear || canta() ? [['0', 'Ninguno']] : [])];
       const e = abrir('cV', top_(f.crear ? 'Crear partida' : f.cambiar ? 'Cambiar cartones' : 'Entrar a la partida ' + esc(f.cod), 'cV') +
         (f.cambiar ? '' : `<label>Tu nombre<input class="tx" id="v_nom" maxlength="20" autocomplete="given-name" value="${esc(f.nom)}"></label>`) +
         (f.crear ? `<div class="cam">¿Quién canta las balotas?${seg('canto', [['true', 'Yo canto'], ['false', 'Otra persona']])}</div>${f.canto ? '' : '<p class="nota">Cuando esa persona entre, tócala en la lista para que cante. Siempre puedes volver a cantar tú.</p>'}` : '') +
-        `<div class="cam">¿Con qué cartones juegas?${seg('k', ops)}</div>` +
-        (f.k === 'cod' ? `<label>Código que sale debajo de cada cartón<div class="fila">${['c1', 'c2'].map((k, i) => `<input class="tx cod" id="v_${k}" maxlength="6" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="Código del cartón ${i + 1}" placeholder="${i ? 'Si hay 2' : 'K7M2Q'}" value="${esc(f[k])}">`).join('')}</div></label>` : '') +
+        (ops.length > 1 ? `<div class="cam">¿Con qué cartones juegas?${seg('k', ops)}</div>` : '') +
+        (f.k === 'cod' ? `<label>Código que sale debajo de cada cartón<div class="fila">${['c1', 'c2'].map((k, i) => `<input class="tx cod" id="v_${k}" maxlength="6" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="Código del cartón ${i + 1}" placeholder="${i ? 'Si hay 2' : 'K7M2Q'}" value="${esc(f[k])}">`).join('')}</div></label>${f.cambiar ? '' : '<p class="nota">¿Prefieres escanearlo? Deja esto vacío, entra y tómale la foto.</p>'}` : '') +
         `<p class="err" role="alert"></p><button class="bt p" id="vO">${I.ok}${f.crear ? 'Crear partida' : f.cambiar ? 'Usar estos' : 'Entrar a jugar'}</button>`);
       e.className = 'capa';
     };
@@ -118,13 +118,13 @@ const Vivo = (() => {
       if (f.k === 'mios') ct = mios.map(c => ({ ...c }));
       else if (f.k === 'cod') {
         const cs = [...new Set([f.c1, f.c2].map(c => c.trim().toUpperCase().replace(/[\s-]/g, '')).filter(Boolean))], mal = cs.find(c => !Crear.carton(c));
-        if (!cs.length) return err('Escribe el código del cartón.'); if (mal) return err(`El código ${mal} no es de un cartón. Revísalo.`);
+        if (!cs.length && f.cambiar) return err('Escribe el código del cartón.'); if (mal) return err(`El código ${mal} no es de un cartón. Revísalo.`);
         ct = nuevos(cs);
       } else ct = nuevos(Crear.lote(+f.k));
       if (f.cambiar) { E.ct = ct; form = null; cerrar('cV'); return tras(0); }
       if (!f.crear) { entrar(f.cod, nom, ct); form = null; cerrar('cV'); return pintar(); }
       const o = $('#vO'); o.disabled = true;
-      try { const r = await fetch(URLS + '/sala', { method: 'POST' }); if (!r.ok) throw 0; const s = await r.json(); entrar(s.cod, nom, ct, { dueno: s.dueno, canto: f.canto }); form = null; panel(); pintar(); }
+      try { const r = await fetch(URLS + '/sala', { method: 'POST', body: E.adm }); if (r.status === 403) { o.disabled = false; return err('La clave de administrador cambió. Sal y escríbela otra vez.'); } if (!r.ok) throw 0; const s = await r.json(); entrar(s.cod, nom, ct, { dueno: s.dueno, canto: f.canto }); form = null; panel(); pintar(); }
       catch { o.disabled = false; err('No pude crear la partida. Revisa tu internet e intenta otra vez.'); }
     };
   }
@@ -134,7 +134,7 @@ const Vivo = (() => {
       <button class="bt viv" id="vS">${I.com}Invitar a la familia</button>
       <div id="jug">${jug.map(j => `<button data-j="${esc(j.pid)}" class="${j.pid === r.cantor ? 'can' : ''} ${j.con ? '' : 'no'}" ${v.dueno && j.pid !== r.cantor ? '' : 'disabled'}>${esc(j.nom)}${j.pid === v.pid ? ' (tú)' : ''}<span class="k">${j.pid === r.cantor ? 'canta' : j.con ? (j.k === 1 ? '1 cartón' : j.k ? j.k + ' cartones' : 'sin cartón') : 'desconectado'}</span></button>`).join('') || '<p class="nota">Conectando…</p>'}</div>
       <div style="display:grid;gap:9px">${v.dueno ? `<p class="nota">${yo ? 'Cantas tú. Toca a alguien si quieres que cante esa persona.' : r?.cantor ? `Canta ${esc(quien(r.cantor) || '')}.` : 'Nadie está cantando todavía. Toca a quien va a cantar.'}</p>${yo ? '' : `<button class="bt" id="vY">${I.bol}Cantar yo</button>`}` : ''}
-      <div class="fila tres">${v.dueno ? `<button class="bt" data-h="crear">${I.imp}Cartones en PDF</button>` : ''}<button class="bt" id="vM">${I.car}Cambiar los míos</button><button class="bt" id="vX">${I.x}${v.dueno ? 'Terminar' : 'Salir'}</button></div>
+      <div class="fila tres">${E.adm ? `<button class="bt" data-h="crear">${I.imp}Cartones en PDF</button>` : ''}<button class="bt" id="vM">${I.car}Cambiar los míos</button><button class="bt" id="vX">${I.x}${v.dueno ? 'Terminar' : 'Salir'}</button></div>
       <button class="bt p" data-x="cV">${I.sig}Ir a jugar</button></div>`);
     e.className = 'capa sala';
     e.onclick = async ev => {
@@ -164,6 +164,16 @@ const Vivo = (() => {
   // con teclado (computador o celular), Enter hace lo mismo que el botón de la pantalla
   document.addEventListener('keydown', e => { if (e.key !== 'Enter' || e.isComposing || !e.target.matches?.('input.tx')) return; e.preventDefault(); (e.target.closest('#dlg')?.querySelector('[data-r="0"]') || $('#vO') || $('#vE'))?.click(); });
 
+  // --- administrador: el único que crea partidas y cartones. La clave la comprueba el servidor ---
+  async function verificar(k) {                   // 1 sí, 0 no, 2 sin conexión
+    try { const r = await fetch(URLS + '/admin', { method: 'POST', body: k }); if (r.status === 403) return 0; if (!r.ok) return 2; E.adm = k; guardar(); pintar(); if (!$('#cV').hidden) V() ? panel() : inicio(); return 1; } catch { return 2; }
+  }
+  async function admin() {
+    const r = dialogo('<h2>Administrador</h2><p>Escribe la clave para crear partidas y cartones en este celular o computador.</p><input class="tx cod" id="aC" maxlength="12" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-label="Clave de administrador">', [['Entrar', 'ok', 'p'], ['Cancelar', '']]), x = $('#aC');
+    x.focus(); if (await r !== 0) return;
+    const s = await verificar(x.value.trim().toUpperCase()); avisar(s === 1 ? 'Listo: eres el administrador.' : s ? 'No pude comprobar la clave. Revisa tu internet.' : 'Esa clave no es.');
+  }
+
   // --- lo que cambia en la pantalla de juego ---
   function pintarBoton() {
     const b = $('#bViv'), v = V(); b.className = 'bt' + (v ? ' on' + (listo ? '' : ' off') : '');
@@ -172,13 +182,14 @@ const Vivo = (() => {
   }
   function pintar_() {
     const v = !!V(), c = canta(); pintarBoton();
+    $('#vac [data-h=crear]').hidden = !E.adm; $('#vac [data-h=admin]').hidden = !!E.adm;
     $('nav').className = v && !c ? 've' : ''; if (v) $('#bDes').disabled = !E.sal.length;
     $('#bCan').innerHTML = I.bol + (v && !c ? 'Ver balotas' : 'Cantar');
     if (!E.ct.length && !v) $('#bViv').hidden = true; else $('#bViv').hidden = false;
   }
   function sinCarton() {
     const u = E.sal.at(-1), c = canta();
-    return `<div class="sinc">${u ? bola(u) : ''}<p>${c ? (u ? 'La última que cantaste.' : 'Toca Cantar cuando salga la primera balota.') : 'No tienes cartón. Toca Cartones para agregar uno.'}</p></div>`;
+    return `<div class="sinc">${u ? bola(u) : ''}<p>${c ? (u ? 'La última que cantaste.' : 'Toca Cantar cuando salga la primera balota.') : 'Agrega tu cartón para jugar.'}</p>${c ? '' : `<button class="bt p" data-h="foto">${I.cam}Escanear cartón</button><button class="bt" data-h="codigo">${I.cod}Escribir su código</button>`}</div>`;
   }
   return {
     get on() { return !!V(); }, get canta() { return canta(); }, avisar, revisar, porCodigo, sinCarton, pintar: pintar_,
@@ -192,7 +203,10 @@ const Vivo = (() => {
     deshacer() { const u = E.sal.at(-1); if (canta() && u) mandar({ t: 'cantar', n: u, on: false }); },
     figura: (fig, mia) => mandar({ t: 'fig', fig, mia }),
     async nueva() { if (canta() && await dialogo('<h2>¿Empezar otra ronda?</h2><p>A toda la familia se le quitan las balotas. Cada quien sigue con sus cartones.</p>', [['Empezar otra', 'nue', 'p'], ['Seguir en esta', '']]) === 0) mandar({ t: 'ronda' }); },
+    admin, siAdmin: f => E.adm ? f() : admin(),
     iniciar() {
+      const k = location.hash.match(/^#admin=(\w+)$/)?.[1];   // enlace privado del administrador
+      if (k) { history.replaceState(null, '', location.pathname + location.search); verificar(k).then(r => r === 1 ? avisar('Listo: eres el administrador.') : avisar(r ? 'No pude comprobar la clave. Revisa tu internet.' : 'Esa clave de administrador no sirve.')); }
       const c = new URLSearchParams(location.search).get('sala')?.toUpperCase();
       if (V() && (!c || c === V().cod)) { if (c) limpiarURL(); return conectar(); }
       if (c && /^[A-Z]{4}$/.test(c)) { if (V()) conectar(); datos({ cod: c }); }
