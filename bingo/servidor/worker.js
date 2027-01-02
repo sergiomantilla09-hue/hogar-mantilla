@@ -12,7 +12,10 @@ export default {
     const cab = { 'Access-Control-Allow-Origin': sirve ? o : ORIGENES[0], 'Access-Control-Allow-Methods': 'POST', Vary: 'Origin' };
     if (!sirve) return new Response('Bingo de la casa', { status: 403 });
     if (req.method === 'OPTIONS') return new Response(null, { headers: cab });
-    if (req.method === 'POST' && u.pathname === '/sala') {
+    if (req.method === 'POST' && (u.pathname === '/sala' || u.pathname === '/admin')) {
+      // solo el administrador crea partidas; la clave es el secreto CLAVE del Worker
+      if (!env.CLAVE || (await req.text()).slice(0, 40) !== env.CLAVE) return new Response('Clave', { status: 403, headers: cab });
+      if (u.pathname === '/admin') return new Response('ok', { headers: cab });
       for (let i = 0; i < 20; i++) {
         const cod = [...crypto.getRandomValues(new Uint32Array(4))].map(x => ABC[x % ABC.length]).join(''), dueno = crypto.randomUUID();
         if (await env.SALA.getByName(cod).crear(dueno)) return Response.json({ cod, dueno }, { headers: cab });

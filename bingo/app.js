@@ -8,6 +8,7 @@ const I = Object.fromEntries(Object.entries({
   bol: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', ok: '<path d="m5 13 4 4L19 7"/>',
   gir: '<path d="M4 11a8 8 0 1 1 2 6"/><path d="M4 5v6h6"/>', bas: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', sig: '<path d="M5 12h14M13 6l6 6-6 6"/>', mas: '<path d="M12 5v14M5 12h14"/>', men: '<path d="M5 12h14"/>',
   viv: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14a6.5 6.5 0 0 1 3.5 6"/>', com: '<path d="M12 15V3M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/>', cod: '<path d="M9 4 7 20M17 4l-2 16M4 9h16M4 15h16"/>',
+  lla: '<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M16 7l3 3"/>',
   imp: '<path d="M7 9V3h10v6M7 18H4v-7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v7h-3"/><path d="M7 14h10v7H7z"/>'
 }).map(([k, v]) => [k, `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${v}</svg>`]));
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
@@ -123,33 +124,42 @@ function dibujar() {
 function lista() {
   const lleno = E.ct.length >= TOPE;
   const e = abrir('cL', top_('Mis cartones', 'cL') + `<div class="g">${E.ct.map(c => `<button data-c="${c.id}">${esc(c.nom)}<span>${c.n.map(n => `<em style="font-style:normal">${n || '·'}</em>`).join('')}</span></button>`).join('')}</div>
-    <div style="display:grid;gap:9px"><p class="nota">${lleno ? `Van ${TOPE}, que es el máximo. Borra alguno para agregar otro.` : 'Toca un cartón para corregirlo o borrarlo.'}</p><div class="fila"><button class="bt p" data-h="foto" ${lleno ? 'disabled' : ''}>${I.cam}Tomar foto</button><button class="bt" data-h="crear">${I.imp}Crear</button></div><div class="fila"><button class="bt" data-h="album" ${lleno ? 'disabled' : ''}>${I.img}Mis fotos</button><button class="bt" data-h="mano" ${lleno ? 'disabled' : ''}>${I.lap}A mano</button><button class="bt" data-h="codigo" ${lleno ? 'disabled' : ''}>${I.cod}Código</button></div></div>`);
-  e.onclick = v => { const b = v.target.closest('[data-c]'); if (b) { const c = E.ct.find(c => c.id === b.dataset.c); revisar({ id: c.id, nom: c.nom, n: [...c.n], duda: [] }); } };
+    <div style="display:grid;gap:9px"><p class="nota">${lleno ? `Van ${TOPE}, que es el máximo. Borra alguno para agregar otro.` : 'Toca un cartón para verlo o borrarlo.'}</p><div class="fila"><button class="bt p" data-h="foto" ${lleno ? 'disabled' : ''}>${I.cam}Tomar foto</button></div><div class="fila"><button class="bt" data-h="album" ${lleno ? 'disabled' : ''}>${I.img}Mis fotos</button><button class="bt" data-h="codigo" ${lleno ? 'disabled' : ''}>${I.cod}Con código</button></div>${E.adm ? `<button class="bt" data-h="crear">${I.imp}Crear cartones en PDF</button>` : ''}</div>`);
+  e.onclick = v => { const b = v.target.closest('[data-c]'); if (b) { const c = E.ct.find(c => c.id === b.dataset.c); ver(c); } };
 }
 
-// --- crear cartones para imprimir ---
-let G = { pp: 4, ho: 1, cods: [] }, TH = 50;
+// un cartón guardado no se cambia a mano: si quedó mal leído, se borra y se escanea otra vez
+async function ver(c) {
+  const m = medidas(300, 330, 1);
+  if (await dialogo(`<div class="ct" style="${vars(m)};justify-self:center">${grilla(c, { edit: 1 })}</div><h2>${esc(c.nom)}</h2>${c.cod ? `<p>Código ${esc(c.cod)}</p>` : ''}`, [['Listo', 'ok', 'p'], ['Borrar cartón', 'bas']]) !== 1) return;
+  if (await dialogo(`<h2>¿Borrar ${esc(c.nom)}?</h2>`, [['Borrar', 'bas', 'p'], ['Dejarlo', '']]) === 0) { E.ct = E.ct.filter(x => x.id !== c.id); E.ct.length ? lista() : cerrar('cL'); tras(0); }
+}
+
+// --- crear cartones para imprimir (solo el administrador) ---
+// La numeración sigue después del último PDF descargado (E.num), para que no haya dos cartones con el mismo número.
+let G = { pp: 4, ho: 1, cods: [], desde: null }, TH = 50;
 function crear() {
   const e = $('#cG'), p = () => {
-    const k = G.pp * G.ho; G.cods = Crear.lote(k, G.cods);
-    abrir('cG', top_('Crear cartones', 'cG') + `<div id="hoj">${Crear.svg(G.cods.slice(0, G.pp), G.pp)}</div>
-      <div class="op"><span>Cartones por hoja</span><div class="seg">${[1, 2, 4, 6].map(v => `<button data-p="${v}" aria-pressed="${G.pp === v}">${v}</button>`).join('')}</div>
-      <span>Hojas</span><div class="seg"><button data-o="-1" aria-label="Una hoja menos" ${G.ho < 2 ? 'disabled' : ''}>${I.men}</button><b aria-live="polite">${G.ho}</b><button data-o="1" aria-label="Una hoja más" ${G.ho >= TH ? 'disabled' : ''}>${I.mas}</button></div></div>
-      <p class="nota">${k === 1 ? '1 cartón' : `${k} cartones, todos distintos,`} en tamaño carta.</p>
-      <div class="fila"><button class="bt" id="gO">${I.nue}Cambiar</button><button class="bt p" id="gP">${I.imp}Sacar PDF</button></div>`);
+    const k = G.pp * G.ho; G.cods = Crear.lote(k, G.cods); G.desde ??= E.num || 0;
+    abrir('cG', top_('Cartones en PDF', 'cG') + `<div id="hoj">${Crear.svg(G.cods.slice(0, G.pp), G.pp, G.desde)}</div>
+      <div class="op"><span>¿Cuántas hojas?</span><div class="seg">${[1, 4, 8, 10].map(v => `<button data-p="${v}" aria-label="${v} hojas" aria-pressed="${G.ho === v}">${v}</button>`).join('')}</div>
+      <span class="tot">${G.ho} × ${G.pp} = <b>${k} cartones</b></span><div class="seg"><button data-o="-1" aria-label="Una hoja menos" ${G.ho < 2 ? 'disabled' : ''}>${I.men}</button><b aria-live="polite">${G.ho}</b><button data-o="1" aria-label="Una hoja más" ${G.ho >= TH ? 'disabled' : ''}>${I.mas}</button></div></div>
+      <div class="num"><p class="nota">Todos distintos, numerados del ${G.desde + 1} al ${G.desde + k}. Tamaño carta.</p>${G.desde ? '<button class="bt" id="gU">Empezar en 1</button>' : ''}</div>
+      <div class="fila"><button class="bt" id="gO">${I.nue}Otros</button><button class="bt p" id="gP" style="flex:1.8">${I.imp}Descargar PDF</button></div>`);
   };
   p();
   e.onclick = v => {
     const a = v.target.closest('[data-p]'), o = v.target.closest('[data-o]');
-    if (a) { G.pp = +a.dataset.p; p(); } else if (o) { G.ho = Math.max(1, Math.min(TH, G.ho + +o.dataset.o)); p(); }
-    else if (v.target.closest('#gO')) { G.cods = []; p(); }
-    else if (v.target.closest('#gP')) { const k = G.pp * G.ho; Crear.entregar(Crear.pdf(G.cods.slice(0, k), G.pp), `cartones-bingo-${k}.pdf`); }
+    if (a) { G.ho = +a.dataset.p; p(); } else if (o) { G.ho = Math.max(1, Math.min(TH, G.ho + +o.dataset.o)); p(); }
+    else if (v.target.closest('#gO')) { G.cods = []; G.desde = null; p(); }
+    else if (v.target.closest('#gU')) { G.desde = 0; p(); }
+    else if (v.target.closest('#gP')) { const k = G.pp * G.ho; E.num = G.desde + k; guardar(); Crear.entregar(Crear.pdf(G.cods.slice(0, k), G.pp, G.desde), `bingo-familia-mantilla-${G.desde + 1}-a-${G.desde + k}.pdf`); }
   };
 }
 
 // --- agregar: foto → encuadre → lectura → revisión ---
 let F = null;                           // foto en curso
-document.addEventListener('click', e => { const h = e.target.closest('[data-h]')?.dataset.h; if (h === 'foto') $('#fFoto').click(); if (h === 'album') $('#fAlb').click(); if (h === 'crear') crear(); if (h === 'codigo') Vivo.porCodigo(); if (h === 'vivo') Vivo.abrir(); if (h === 'mano') { F = null; revisar({ n: Array(25).fill(null).map((_, i) => i === 12 ? 0 : null), duda: [] }); } });
+document.addEventListener('click', e => { const h = e.target.closest('[data-h]')?.dataset.h; if (h === 'foto') $('#fFoto').click(); if (h === 'album') $('#fAlb').click(); if (h === 'crear') Vivo.siAdmin(crear); if (h === 'admin') Vivo.admin(); if (h === 'codigo') Vivo.porCodigo(); if (h === 'vivo') Vivo.abrir(); });
 for (const id of ['#fFoto', '#fAlb']) $(id).onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   Leer.preparar().catch(() => {});      // se va calentando mientras él encuadra
@@ -180,7 +190,7 @@ function encuadre() {
   $('#eL').onclick = async () => {
     const d = $('#dlg'); d.onclick = null; d.innerHTML = '<div><h2>Leyendo los números</h2><p>La primera vez tarda un poco más.</p><div id="esp"><i></i></div></div>'; d.hidden = false;
     try { const r = await Leer.numeros(c, q, i => { const b = $('#esp i'); if (b) b.style.width = i / 24 * 100 + '%'; }); d.hidden = true; revisar({ ...r, rec: Leer.enderezar(c, q) }); }
-    catch { d.hidden = true; if (await dialogo('<h2>No se pudo cargar el lector</h2><p>La primera lectura necesita internet. Después funciona sin conexión.</p>', [['Intentar otra vez', 'gir', 'p'], ['Escribirlo a mano', 'lap']])) revisar({ n: Array(25).fill(null).map((_, i) => i === 12 ? 0 : null), duda: [], rec: Leer.enderezar(c, q) }); else $('#eL')?.click(); }
+    catch { d.hidden = true; if (await dialogo('<h2>No se pudo cargar el lector</h2><p>La primera lectura necesita internet. Después funciona sin conexión.</p>', [['Intentar otra vez', 'gir', 'p'], ['Ahora no', '']]) === 0) $('#eL')?.click(); }
   };
 }
 const nombre = () => { let k = 1; while (E.ct.some(c => c.nom === 'Cartón ' + k)) k++; return 'Cartón ' + k; };
@@ -190,9 +200,9 @@ function revisar(R) {
   const sigue = i => { for (let k = 1; k <= 25; k++) { const j = (i + k) % 25; if (R.n[j] === null || R.duda[j]) return j; } return null; };
   function p() {
     const pend = R.n.filter((n, i) => n === null || R.duda[i]).length, c = act === null ? 0 : act % 5;
-    abrir('cR', `<div class="top"><h2>${esc(R.nom)}</h2>${R.id ? `<button id="rB" aria-label="Borrar cartón">${I.bas}</button>` : ''}<button id="rX" aria-label="Cerrar">${I.x}</button></div><div id="rv"></div>
+    abrir('cR', `<div class="top"><h2>${esc(R.nom)}</h2><button id="rX" aria-label="Cerrar">${I.x}</button></div><div id="rv"></div>
       <div id="tec">${act === null ? `<p class="nota">${R.rec ? 'Compáralo con la foto de arriba. ' : ''}Si un número está mal, tócalo y elige el correcto.</p>` : Array.from({ length: 15 }, (_, i) => { const n = c * 15 + i + 1; return `<button data-k="${n}" class="${R.n.includes(n) && R.n[act] !== n ? 'u' : ''}" style="--c:var(--c${c})">${n}</button>`; }).join('') + (act === 12 ? '<button class="li" data-k="0">Libre</button>' : '')}</div>
-      <button class="bt p" id="rO" ${pend ? 'disabled' : ''}>${pend ? `Falta revisar ${pend}` : I.ok + (F && !R.id && F.k + 1 < F.qs.length ? 'Guardar y leer el siguiente' : 'Guardar cartón')}</button>`);
+      <button class="bt p" id="rO" ${pend ? 'disabled' : ''}>${pend ? `Falta revisar ${pend}` : I.ok + (F && F.k + 1 < F.qs.length ? 'Guardar y leer el siguiente' : 'Guardar cartón')}</button>`);
     const rv = $('#rv'), H = rv.clientHeight, m = medidas(rv.clientWidth, R.rec ? H * .56 + 20 : H + 20, 1);
     rv.innerHTML = `<div class="ct" style="${vars(m)}">${grilla(R, { edit: 1, duda: R.duda, act })}</div>`; if (R.rec) rv.prepend(R.rec);
   }
@@ -201,15 +211,13 @@ function revisar(R) {
     const f = v.target.closest('.f'), k = v.target.closest('[data-k]');
     if (f) { act = +f.dataset.i === act ? null : +f.dataset.i; p(); }
     else if (k) { const n = +k.dataset.k, j = R.n.indexOf(n); if (j >= 0 && j !== act) R.n[j] = null; R.n[act] = n; R.duda[act] = false; act = sigue(act); p(); }
-    else if (v.target.closest('#rX')) { cerrar('cR'); if (!R.id) { cerrar('cE'); } }
-    else if (v.target.closest('#rB')) { if (await dialogo(`<h2>¿Borrar ${esc(R.nom)}?</h2>`, [['Borrar', 'bas', 'p'], ['Dejarlo', '']]) === 0) { E.ct = E.ct.filter(c => c.id !== R.id); cerrar('cR'); E.ct.length ? lista() : cerrar('cL'); tras(0); } }
+    else if (v.target.closest('#rX')) { cerrar('cR'); cerrar('cE'); }
     else if (v.target.closest('#rO') && !R.n.includes(null)) {
-      if (R.id) { const c = E.ct.find(c => c.id === R.id); if (c.n.join() !== R.n.join()) delete c.cod; c.n = R.n; }
-      else E.ct.push({ id: Date.now().toString(36), nom: R.nom, n: R.n });
+      E.ct.push({ id: Date.now().toString(36), nom: R.nom, n: R.n });
       navigator.storage?.persist?.(); cerrar('cR'); cerrar('cE');
-      if (R.id) lista(); else cerrar('cL');
-      const mas = F && !R.id && E.ct.length < TOPE && ++F.k < F.qs.length;
-      if (!mas && !R.id) F = null;
+      cerrar('cL');
+      const mas = F && E.ct.length < TOPE && ++F.k < F.qs.length;
+      if (!mas) F = null;
       if (mas) encuadre();
       tras(0);
     }
@@ -219,7 +227,7 @@ function revisar(R) {
 // --- botones fijos ---
 const pon = (s, i, t, k) => { const b = $(s); b.innerHTML = I[i] + t; if (k) b.style.setProperty('--k', k); };
 pon('#bDes', 'des', 'Deshacer', '#8fd3ff'); pon('#bNue', 'nue', 'Nueva', '#ff9d8a'); pon('#bCar', 'car', 'Cartones', '#9be6b4'); pon('#bCan', 'bol', 'Cantar');
-pon('#vac [data-h=foto]', 'cam', 'Tomar foto'); pon('#vac [data-h=album]', 'img', 'Mis fotos'); pon('#vac [data-h=mano]', 'lap', 'A mano'); pon('#vac [data-h=codigo]', 'cod', 'Con código'); pon('#vac [data-h=crear]', 'imp', 'Crear'); pon('#vac [data-h=vivo]', 'viv', 'Jugar en vivo con la familia');
+pon('#vac [data-h=foto]', 'cam', 'Tomar foto'); pon('#vac [data-h=album]', 'img', 'Mis fotos'); pon('#vac [data-h=codigo]', 'cod', 'Con código'); pon('#vac [data-h=crear]', 'imp', 'Crear cartones en PDF'); pon('#vac [data-h=admin]', 'lla', 'Soy el administrador'); pon('#vac [data-h=vivo]', 'viv', 'Jugar en vivo con la familia');
 $('#dibg').innerHTML = Array.from({ length: 30 }, (_, i) => { const r = (i / 5) | 0, c = i % 5, x = 46 + c * 19.6, y = 32 + r * 19.6, on = [6, 12, 18, 24, 29, 9].includes(i); return `<rect x="${x}" y="${y}" width="17" height="17" rx="3" fill="${!r || on ? ['#1f6fd6', '#d62f3f', '#7a3fb5', '#14875a', '#c95a00'][c] : '#e3ecee'}"/>` + (r ? '' : `<text x="${x + 8.5}" y="${y + 13}" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">${L[c]}</text>`); }).join('');
 $('#mesa').onclick = e => { const f = e.target.closest('.f'); if (f) ficha(+f.dataset.n); };
 $('#sal').onclick = $('#bCan').onclick = tablero; $('#bCar').onclick = lista; $('#fig').onclick = figuras;
