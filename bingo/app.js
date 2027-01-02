@@ -123,27 +123,29 @@ function dibujar() {
 function lista() {
   const lleno = E.ct.length >= TOPE;
   const e = abrir('cL', top_('Mis cartones', 'cL') + `<div class="g">${E.ct.map(c => `<button data-c="${c.id}">${esc(c.nom)}<span>${c.n.map(n => `<em style="font-style:normal">${n || '·'}</em>`).join('')}</span></button>`).join('')}</div>
-    <div style="display:grid;gap:9px"><p class="nota">${lleno ? `Van ${TOPE}, que es el máximo. Borra alguno para agregar otro.` : 'Toca un cartón para corregirlo o borrarlo.'}</p><div class="fila"><button class="bt p" data-h="foto" ${lleno ? 'disabled' : ''}>${I.cam}Tomar foto</button><button class="bt" data-h="crear">${I.imp}Crear</button></div><div class="fila"><button class="bt" data-h="album" ${lleno ? 'disabled' : ''}>${I.img}Mis fotos</button><button class="bt" data-h="mano" ${lleno ? 'disabled' : ''}>${I.lap}A mano</button><button class="bt" data-h="codigo" ${lleno ? 'disabled' : ''}>${I.cod}Código</button></div></div>`);
+    <div style="display:grid;gap:9px"><p class="nota">${lleno ? `Van ${TOPE}, que es el máximo. Borra alguno para agregar otro.` : 'Toca un cartón para corregirlo o borrarlo.'}</p><div class="fila"><button class="bt p" data-h="foto" ${lleno ? 'disabled' : ''}>${I.cam}Tomar foto</button><button class="bt" data-h="crear">${I.imp}En PDF</button></div><div class="fila"><button class="bt" data-h="album" ${lleno ? 'disabled' : ''}>${I.img}Mis fotos</button><button class="bt" data-h="mano" ${lleno ? 'disabled' : ''}>${I.lap}A mano</button><button class="bt" data-h="codigo" ${lleno ? 'disabled' : ''}>${I.cod}Código</button></div></div>`);
   e.onclick = v => { const b = v.target.closest('[data-c]'); if (b) { const c = E.ct.find(c => c.id === b.dataset.c); revisar({ id: c.id, nom: c.nom, n: [...c.n], duda: [] }); } };
 }
 
 // --- crear cartones para imprimir ---
-let G = { pp: 4, ho: 1, cods: [] }, TH = 50;
+// La numeración sigue después del último PDF descargado (E.num), para que no haya dos cartones con el mismo número.
+let G = { pp: 4, ho: 1, cods: [], desde: null }, TH = 50;
 function crear() {
   const e = $('#cG'), p = () => {
-    const k = G.pp * G.ho; G.cods = Crear.lote(k, G.cods);
-    abrir('cG', top_('Crear cartones', 'cG') + `<div id="hoj">${Crear.svg(G.cods.slice(0, G.pp), G.pp)}</div>
-      <div class="op"><span>Cartones por hoja</span><div class="seg">${[1, 2, 4, 6].map(v => `<button data-p="${v}" aria-pressed="${G.pp === v}">${v}</button>`).join('')}</div>
-      <span>Hojas</span><div class="seg"><button data-o="-1" aria-label="Una hoja menos" ${G.ho < 2 ? 'disabled' : ''}>${I.men}</button><b aria-live="polite">${G.ho}</b><button data-o="1" aria-label="Una hoja más" ${G.ho >= TH ? 'disabled' : ''}>${I.mas}</button></div></div>
-      <p class="nota">${k === 1 ? '1 cartón' : `${k} cartones, todos distintos,`} en tamaño carta.</p>
-      <div class="fila"><button class="bt" id="gO">${I.nue}Cambiar</button><button class="bt p" id="gP">${I.imp}Sacar PDF</button></div>`);
+    const k = G.pp * G.ho; G.cods = Crear.lote(k, G.cods); G.desde ??= E.num || 0;
+    abrir('cG', top_('Cartones en PDF', 'cG') + `<div id="hoj">${Crear.svg(G.cods.slice(0, G.pp), G.pp, G.desde)}</div>
+      <div class="op"><span>¿Cuántas hojas?</span><div class="seg">${[1, 4, 8, 10].map(v => `<button data-p="${v}" aria-label="${v} hojas" aria-pressed="${G.ho === v}">${v}</button>`).join('')}</div>
+      <span class="tot">${G.ho} × ${G.pp} = <b>${k} cartones</b></span><div class="seg"><button data-o="-1" aria-label="Una hoja menos" ${G.ho < 2 ? 'disabled' : ''}>${I.men}</button><b aria-live="polite">${G.ho}</b><button data-o="1" aria-label="Una hoja más" ${G.ho >= TH ? 'disabled' : ''}>${I.mas}</button></div></div>
+      <div class="num"><p class="nota">Todos distintos, numerados del ${G.desde + 1} al ${G.desde + k}. Tamaño carta.</p>${G.desde ? '<button class="bt" id="gU">Empezar en 1</button>' : ''}</div>
+      <div class="fila"><button class="bt" id="gO">${I.nue}Otros</button><button class="bt p" id="gP" style="flex:1.8">${I.imp}Descargar PDF</button></div>`);
   };
   p();
   e.onclick = v => {
     const a = v.target.closest('[data-p]'), o = v.target.closest('[data-o]');
-    if (a) { G.pp = +a.dataset.p; p(); } else if (o) { G.ho = Math.max(1, Math.min(TH, G.ho + +o.dataset.o)); p(); }
-    else if (v.target.closest('#gO')) { G.cods = []; p(); }
-    else if (v.target.closest('#gP')) { const k = G.pp * G.ho; Crear.entregar(Crear.pdf(G.cods.slice(0, k), G.pp), `cartones-bingo-${k}.pdf`); }
+    if (a) { G.ho = +a.dataset.p; p(); } else if (o) { G.ho = Math.max(1, Math.min(TH, G.ho + +o.dataset.o)); p(); }
+    else if (v.target.closest('#gO')) { G.cods = []; G.desde = null; p(); }
+    else if (v.target.closest('#gU')) { G.desde = 0; p(); }
+    else if (v.target.closest('#gP')) { const k = G.pp * G.ho; E.num = G.desde + k; guardar(); Crear.entregar(Crear.pdf(G.cods.slice(0, k), G.pp, G.desde), `bingo-familia-mantilla-${G.desde + 1}-a-${G.desde + k}.pdf`); }
   };
 }
 
@@ -219,7 +221,7 @@ function revisar(R) {
 // --- botones fijos ---
 const pon = (s, i, t, k) => { const b = $(s); b.innerHTML = I[i] + t; if (k) b.style.setProperty('--k', k); };
 pon('#bDes', 'des', 'Deshacer', '#8fd3ff'); pon('#bNue', 'nue', 'Nueva', '#ff9d8a'); pon('#bCar', 'car', 'Cartones', '#9be6b4'); pon('#bCan', 'bol', 'Cantar');
-pon('#vac [data-h=foto]', 'cam', 'Tomar foto'); pon('#vac [data-h=album]', 'img', 'Mis fotos'); pon('#vac [data-h=mano]', 'lap', 'A mano'); pon('#vac [data-h=codigo]', 'cod', 'Con código'); pon('#vac [data-h=crear]', 'imp', 'Crear'); pon('#vac [data-h=vivo]', 'viv', 'Jugar en vivo con la familia');
+pon('#vac [data-h=foto]', 'cam', 'Tomar foto'); pon('#vac [data-h=album]', 'img', 'Mis fotos'); pon('#vac [data-h=mano]', 'lap', 'A mano'); pon('#vac [data-h=codigo]', 'cod', 'Con código'); pon('#vac [data-h=crear]', 'imp', 'En PDF'); pon('#vac [data-h=vivo]', 'viv', 'Jugar en vivo con la familia');
 $('#dibg').innerHTML = Array.from({ length: 30 }, (_, i) => { const r = (i / 5) | 0, c = i % 5, x = 46 + c * 19.6, y = 32 + r * 19.6, on = [6, 12, 18, 24, 29, 9].includes(i); return `<rect x="${x}" y="${y}" width="17" height="17" rx="3" fill="${!r || on ? ['#1f6fd6', '#d62f3f', '#7a3fb5', '#14875a', '#c95a00'][c] : '#e3ecee'}"/>` + (r ? '' : `<text x="${x + 8.5}" y="${y + 13}" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">${L[c]}</text>`); }).join('');
 $('#mesa').onclick = e => { const f = e.target.closest('.f'); if (f) ficha(+f.dataset.n); };
 $('#sal').onclick = $('#bCan').onclick = tablero; $('#bCar').onclick = lista; $('#fig').onclick = figuras;

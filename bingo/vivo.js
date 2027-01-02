@@ -87,7 +87,8 @@ const Vivo = (() => {
     const e = abrir('cV', top_('Jugar en vivo', 'cV') + `<p class="nota">Uno canta las balotas y a toda la familia se le marcan en su celular. Cada quien ve solo sus cartones.</p>
       <button class="bt p" id="vC">${I.mas}Crear una partida</button>
       <label>O entra a una con su código<input class="tx cod" id="vK" maxlength="4" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="ABCD"></label>
-      <p class="err" role="alert"></p><button class="bt" id="vE">${I.sig}Entrar</button>`);
+      <p class="err" role="alert"></p><button class="bt" id="vE">${I.sig}Entrar</button>
+      <div class="cam">¿Vas a repartir cartones impresos?<button class="bt" data-h="crear">${I.imp}Descargar cartones en PDF</button></div>`);
     e.className = 'capa';
     e.onclick = v => { if (v.target.closest('#vC')) return datos({ crear: true }); if (v.target.closest('#vE')) { const c = $('#vK').value.trim().toUpperCase(); if (!/^[A-Z]{4}$/.test(c)) return err('El código de la partida tiene 4 letras.'); datos({ cod: c }); } };
   }
@@ -130,10 +131,11 @@ const Vivo = (() => {
   function panel() {
     form = null; const r = R(), v = V(), yo = canta(), jug = r?.jug || [];
     const e = abrir('cV', top_('Partida en vivo', 'cV') + `<div class="cla">Código de la partida<b>${esc(v.cod)}</b></div>
-      <button class="bt p" id="vS">${I.com}Invitar a la familia</button>
+      <button class="bt viv" id="vS">${I.com}Invitar a la familia</button>
       <div id="jug">${jug.map(j => `<button data-j="${esc(j.pid)}" class="${j.pid === r.cantor ? 'can' : ''} ${j.con ? '' : 'no'}" ${v.dueno && j.pid !== r.cantor ? '' : 'disabled'}>${esc(j.nom)}${j.pid === v.pid ? ' (tú)' : ''}<span class="k">${j.pid === r.cantor ? 'canta' : j.con ? (j.k === 1 ? '1 cartón' : j.k ? j.k + ' cartones' : 'sin cartón') : 'desconectado'}</span></button>`).join('') || '<p class="nota">Conectando…</p>'}</div>
-      <div style="display:grid;gap:9px">${v.dueno ? `<p class="nota">${yo ? 'Cantas tú. Toca a alguien si quieres que cante esa persona.' : r?.cantor ? `Canta ${esc(quien(r.cantor) || '')}.` : 'Nadie está cantando todavía. Toca a quien va a cantar.'}</p>${yo ? '' : `<button class="bt p" id="vY">${I.bol}Cantar yo</button>`}` : ''}
-      <div class="fila"><button class="bt" id="vM">${I.car}Cambiar cartones</button><button class="bt" id="vX">${I.x}${v.dueno ? 'Terminar' : 'Salir'}</button></div></div>`);
+      <div style="display:grid;gap:9px">${v.dueno ? `<p class="nota">${yo ? 'Cantas tú. Toca a alguien si quieres que cante esa persona.' : r?.cantor ? `Canta ${esc(quien(r.cantor) || '')}.` : 'Nadie está cantando todavía. Toca a quien va a cantar.'}</p>${yo ? '' : `<button class="bt" id="vY">${I.bol}Cantar yo</button>`}` : ''}
+      <div class="fila tres">${v.dueno ? `<button class="bt" data-h="crear">${I.imp}Cartones en PDF</button>` : ''}<button class="bt" id="vM">${I.car}Cambiar los míos</button><button class="bt" id="vX">${I.x}${v.dueno ? 'Terminar' : 'Salir'}</button></div>
+      <button class="bt p" data-x="cV">${I.sig}Ir a jugar</button></div>`);
     e.className = 'capa sala';
     e.onclick = async ev => {
       const j = ev.target.closest('[data-j]'), t = s => ev.target.closest(s);
