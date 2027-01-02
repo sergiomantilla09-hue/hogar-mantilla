@@ -159,6 +159,9 @@ const Vivo = (() => {
     E.ct.push({ id: Date.now().toString(36), nom: nombre(), n, cod: x.value.trim().toUpperCase().replace(/[\s-]/g, '') }); cerrar('cL'); tras(0);
   }
 
+  // con teclado (computador o celular), Enter hace lo mismo que el botón de la pantalla
+  document.addEventListener('keydown', e => { if (e.key !== 'Enter' || e.isComposing || !e.target.matches?.('input.tx')) return; e.preventDefault(); (e.target.closest('#dlg')?.querySelector('[data-r="0"]') || $('#vO') || $('#vE'))?.click(); });
+
   // --- lo que cambia en la pantalla de juego ---
   function pintarBoton() {
     const b = $('#bViv'), v = V(); b.className = 'bt' + (v ? ' on' + (listo ? '' : ' off') : '');
