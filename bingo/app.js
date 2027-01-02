@@ -6,7 +6,9 @@ const I = Object.fromEntries(Object.entries({
   lap: '<path d="m4 20 1-5L16 4l4 4L9 19z"/><path d="m14 6 4 4"/>', des: '<path d="M8 5 4 9l4 4"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
   nue: '<path d="M20 11a8 8 0 1 0-2 6"/><path d="M20 5v6h-6"/>', car: '<rect x="4" y="7" width="12" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-2"/><path d="M4 12h12M10 7v14"/>',
   bol: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', ok: '<path d="m5 13 4 4L19 7"/>',
-  gir: '<path d="M4 11a8 8 0 1 1 2 6"/><path d="M4 5v6h6"/>', bas: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', sig: '<path d="M5 12h14M13 6l6 6-6 6"/>', mas: '<path d="M12 5v14M5 12h14"/>'
+  gir: '<path d="M4 11a8 8 0 1 1 2 6"/><path d="M4 5v6h6"/>', bas: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', sig: '<path d="M5 12h14M13 6l6 6-6 6"/>', mas: '<path d="M12 5v14M5 12h14"/>', men: '<path d="M5 12h14"/>',
+  viv: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14a6.5 6.5 0 0 1 3.5 6"/>', com: '<path d="M12 15V3M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/>', cod: '<path d="M9 4 7 20M17 4l-2 16M4 9h16M4 15h16"/>',
+  imp: '<path d="M7 9V3h10v6M7 18H4v-7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v7h-3"/><path d="M7 14h10v7H7z"/>'
 }).map(([k, v]) => [k, `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${v}</svg>`]));
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
 const col = n => Math.floor((n - 1) / 15);
@@ -35,13 +37,13 @@ function falta(c) { return Math.min(...figura()[1].map(m => m.reduce((s, v, i) =
 
 // --- jugar ---
 function ficha(n) {                     // tocar una ficha del cartón la voltea en todos los cartones
-  if (!n) return; foto();
+  if (!n) return; if (Vivo.on) return Vivo.ficha(n); foto();
   if (E.volt.includes(n)) { E.volt = E.volt.filter(x => x !== n); E.sal = E.sal.filter(x => x !== n); }
   else { E.volt.push(n); if (!E.sal.includes(n)) E.sal.push(n); }
   tras(n);
 }
 function cantar(n) {                    // marcar en el tablero lo que cantaron
-  foto(); const ya = E.sal.includes(n);
+  if (Vivo.on) return Vivo.cantar(n); foto(); const ya = E.sal.includes(n);
   if (ya) { E.sal = E.sal.filter(x => x !== n); E.volt = E.volt.filter(x => x !== n); }
   else { E.sal.push(n); if (E.auto) E.volt.push(n); }
   if (!ya) cerrar('cT'); else tablero();
@@ -50,19 +52,20 @@ function cantar(n) {                    // marcar en el tablero lo que cantaron
 function tras(n) {
   guardar(); pintar();
   document.querySelectorAll(`.f[data-n="${n}"]`).forEach(e => e.animate?.([{ transform: 'perspective(300px) rotateY(90deg)' }, { transform: 'none' }], { duration: matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 230, easing: 'ease-out' }));
+  if (Vivo.on) return Vivo.revisar();
   E.cant = E.cant.filter(id => { const c = E.ct.find(c => c.id === id); return c && falta(c) === 0; });
   const g = E.ct.filter(c => falta(c) === 0 && !E.cant.includes(c.id));
   if (g.length) { E.cant.push(...g.map(c => c.id)); dialogo(`<div class="grande">¡Bingo!</div><h2>${g.map(c => esc(c.nom)).join(' y ')}</h2><p>Completaste: ${figura()[0].toLowerCase()}. Cántalo ya.</p>`, [['Seguir jugando', 'ok', 'p']]); }
   guardar();
 }
 function pintar() {
-  const hay = E.ct.length > 0, u = [...E.sal].reverse();
+  const hay = E.ct.length > 0 || Vivo.on, u = [...E.sal].reverse();
   $('#fig').innerHTML = mini(muestra(E.fig === 'mia' && !E.mia ? 'linea' : E.fig)) + figura()[0];
   $('#vac').hidden = hay; $('#mesa').hidden = !hay; $('#sal').hidden = !hay; $('nav').hidden = !hay; $('#fig').hidden = !hay;
   $('#bDes').disabled = !hist.length;
   $('#ult').innerHTML = u.length ? u.slice(0, 20).map((n, i) => `<span class="bola ${i ? '' : 'g'}" style="--c:var(--c${col(n)})"><span>${i ? '' : `<small>${L[col(n)]}</small>`}${n}</span></span>`).slice(0, Math.max(3, Math.floor(($('#sal').clientWidth - 130) / 40))).join('') + `<b>${u.length} de 75</b>` : '<p>Aquí van quedando las balotas que salen.</p>';
   $('#tab').innerHTML = [0, 1, 2, 3, 4].map(c => `<span class="l" style="--l:color-mix(in srgb,var(--c${c}) 45%,#fff)">${L[c]}</span>` + Array.from({ length: 15 }, (_, i) => { const n = c * 15 + i + 1; return `<span ${E.sal.includes(n) ? `class="x" style="--c:var(--c${c})"` : ''}>${n}</span>`; }).join('')).join('');
-  if (hay) mesa();
+  Vivo.pintar(); if (hay) mesa();
 }
 function medidas(W, H, k) {             // el acomodo que deje las fichas más grandes
   let b = null;
@@ -80,6 +83,7 @@ function grilla(c, o = {}) {
 }
 const vars = m => `--w:${m.w}px;--h:${m.h}px;--ch:${m.h * .55}px;--fs:${Math.min(m.h * .62, m.w * .56)}px`;
 function mesa() {
+  if (!E.ct.length) { $('#mesa').innerHTML = Vivo.sinCarton(); if ($('#pts')) $('#pts').hidden = true; return; }
   const el = $('#mesa'), W = el.clientWidth - 2, H = el.clientHeight, pp = W > 700 ? 6 : 4, N = E.ct.length, x = el.scrollLeft, varias = N > pp;
   const m = medidas(W, H - (varias ? 14 : 0), Math.min(N, pp)), fg = figura()[1], una = fg.length === 1 && E.fig !== 'lleno' ? fg[0] : null;
   let h = '';
@@ -100,31 +104,52 @@ function dialogo(h, bs) {
     d.onclick = e => { const b = e.target.closest('[data-r]'); if (b) { d.hidden = true; ok(+b.dataset.r); } }; });
 }
 function tablero() {
-  const mios = new Set(E.ct.flatMap(c => c.n));
-  const e = abrir('cT', top_('¿Qué balota cantaron?', 'cT') + `<div class="g">${[0, 1, 2, 3, 4].map(c => `<b style="--c:var(--c${c})">${L[c]}</b>` + Array.from({ length: 15 }, (_, i) => { const n = c * 15 + i + 1; return `<button data-b="${n}" class="${E.sal.includes(n) ? 'x' : mios.has(n) ? 'm' : ''}" style="--c:var(--c${c})">${n}</button>`; }).join('')).join('')}</div>
-    <div><p class="nota">Con borde amarillo, los que tienes tú. Toca otra vez uno marcado para quitarlo.</p><button class="sw" role="switch" aria-checked="${E.auto}">Voltear solas mis fichas<i></i></button></div>`);
-  e.onclick = v => { const b = v.target.closest('[data-b]'); if (b) return cantar(+b.dataset.b);
+  const mios = new Set(E.ct.flatMap(c => c.n)), ver = Vivo.on && !Vivo.canta;
+  const e = abrir('cT', top_(ver ? 'Balotas que han salido' : Vivo.on ? '¿Qué balota salió?' : '¿Qué balota cantaron?', 'cT') + `<div class="g">${[0, 1, 2, 3, 4].map(c => `<b style="--c:var(--c${c})">${L[c]}</b>` + Array.from({ length: 15 }, (_, i) => { const n = c * 15 + i + 1; return `<button data-b="${n}" class="${E.sal.includes(n) ? 'x' : mios.has(n) ? 'm' : ''}" style="--c:var(--c${c})">${n}</button>`; }).join('')).join('')}</div>
+    <div><p class="nota">Con borde amarillo, los que tienes tú.${ver ? '' : ' Toca otra vez uno marcado para quitarlo.'}</p>${Vivo.canta ? `<button class="bt" id="tAz" ${E.sal.length > 74 ? 'disabled' : ''}>${I.bol}Sacar una al azar</button>` : ''}<button class="sw" role="switch" aria-checked="${E.auto}">Voltear solas mis fichas<i></i></button></div>`);
+  e.onclick = v => { const b = v.target.closest('[data-b]'); if (b) return cantar(+b.dataset.b); if (v.target.closest('#tAz')) return Vivo.azar();
     if (v.target.closest('.sw')) { E.auto = !E.auto; if (E.auto) { foto(); E.volt = [...new Set([...E.volt, ...E.sal])]; } tablero(); tras(0); } };
 }
 function figuras() {
+  if (Vivo.on && !Vivo.canta) return Vivo.avisar('La figura la elige quien canta.');
   const e = abrir('cF', top_('¿Con qué figura se gana?', 'cF') + `<div class="g">${[...Object.keys(FIG), 'mia'].map(k => `<button data-f="${k}" class="${E.fig === k ? 'x' : ''}">${mini(muestra(k))}${k === 'mia' ? 'Dibujar otra' : FIG[k][0]}</button>`).join('')}</div><p class="nota">Una línea vale horizontal, vertical o diagonal.</p>`);
-  e.onclick = v => { const b = v.target.closest('[data-f]'); if (!b) return; if (b.dataset.f === 'mia') return dibujar(); E.fig = b.dataset.f; E.cant = []; cerrar('cF'); tras(0); };
+  e.onclick = v => { const b = v.target.closest('[data-f]'); if (!b) return; if (b.dataset.f === 'mia') return dibujar(); if (Vivo.on) { cerrar('cF'); return Vivo.figura(b.dataset.f); } E.fig = b.dataset.f; E.cant = []; cerrar('cF'); tras(0); };
 }
 function dibujar() {
   let m = E.mia ? [...E.mia] : fr(() => 0);
   const e = $('#cD'), p = () => { abrir('cD', top_('Dibuja la figura', 'cD') + `<div class="g">${m.map((v, i) => `<button data-d="${i}" class="${v ? 'x' : ''}" aria-label="Casilla ${i + 1}"></button>`).join('')}</div><button class="bt p" id="dOk" ${m.some(Boolean) ? '' : 'disabled'}>${I.ok}Jugar con esta figura</button>`); };
-  p(); e.onclick = v => { const b = v.target.closest('[data-d]'); if (b) { m[b.dataset.d] ^= 1; p(); } else if (v.target.closest('#dOk')) { E.mia = m; E.fig = 'mia'; E.cant = []; cerrar('cD'); cerrar('cF'); tras(0); } };
+  p(); e.onclick = v => { const b = v.target.closest('[data-d]'); if (b) { m[b.dataset.d] ^= 1; p(); } else if (v.target.closest('#dOk')) { if (Vivo.on) { cerrar('cD'); cerrar('cF'); return Vivo.figura('mia', m); } E.mia = m; E.fig = 'mia'; E.cant = []; cerrar('cD'); cerrar('cF'); tras(0); } };
 }
 function lista() {
   const lleno = E.ct.length >= TOPE;
   const e = abrir('cL', top_('Mis cartones', 'cL') + `<div class="g">${E.ct.map(c => `<button data-c="${c.id}">${esc(c.nom)}<span>${c.n.map(n => `<em style="font-style:normal">${n || '·'}</em>`).join('')}</span></button>`).join('')}</div>
-    <div style="display:grid;gap:9px"><p class="nota">${lleno ? `Van ${TOPE}, que es el máximo. Borra alguno para agregar otro.` : 'Toca un cartón para corregirlo o borrarlo.'}</p><div class="fila"><button class="bt p" data-h="foto" ${lleno ? 'disabled' : ''}>${I.cam}Tomar foto</button></div><div class="fila"><button class="bt" data-h="album" ${lleno ? 'disabled' : ''}>${I.img}De mis fotos</button><button class="bt" data-h="mano" ${lleno ? 'disabled' : ''}>${I.lap}A mano</button></div></div>`);
+    <div style="display:grid;gap:9px"><p class="nota">${lleno ? `Van ${TOPE}, que es el máximo. Borra alguno para agregar otro.` : 'Toca un cartón para corregirlo o borrarlo.'}</p><div class="fila"><button class="bt p" data-h="foto" ${lleno ? 'disabled' : ''}>${I.cam}Tomar foto</button><button class="bt" data-h="crear">${I.imp}Crear</button></div><div class="fila"><button class="bt" data-h="album" ${lleno ? 'disabled' : ''}>${I.img}Mis fotos</button><button class="bt" data-h="mano" ${lleno ? 'disabled' : ''}>${I.lap}A mano</button><button class="bt" data-h="codigo" ${lleno ? 'disabled' : ''}>${I.cod}Código</button></div></div>`);
   e.onclick = v => { const b = v.target.closest('[data-c]'); if (b) { const c = E.ct.find(c => c.id === b.dataset.c); revisar({ id: c.id, nom: c.nom, n: [...c.n], duda: [] }); } };
+}
+
+// --- crear cartones para imprimir ---
+let G = { pp: 4, ho: 1, cods: [] }, TH = 50;
+function crear() {
+  const e = $('#cG'), p = () => {
+    const k = G.pp * G.ho; G.cods = Crear.lote(k, G.cods);
+    abrir('cG', top_('Crear cartones', 'cG') + `<div id="hoj">${Crear.svg(G.cods.slice(0, G.pp), G.pp)}</div>
+      <div class="op"><span>Cartones por hoja</span><div class="seg">${[1, 2, 4, 6].map(v => `<button data-p="${v}" aria-pressed="${G.pp === v}">${v}</button>`).join('')}</div>
+      <span>Hojas</span><div class="seg"><button data-o="-1" aria-label="Una hoja menos" ${G.ho < 2 ? 'disabled' : ''}>${I.men}</button><b aria-live="polite">${G.ho}</b><button data-o="1" aria-label="Una hoja más" ${G.ho >= TH ? 'disabled' : ''}>${I.mas}</button></div></div>
+      <p class="nota">${k === 1 ? '1 cartón' : `${k} cartones, todos distintos,`} en tamaño carta.</p>
+      <div class="fila"><button class="bt" id="gO">${I.nue}Cambiar</button><button class="bt p" id="gP">${I.imp}Sacar PDF</button></div>`);
+  };
+  p();
+  e.onclick = v => {
+    const a = v.target.closest('[data-p]'), o = v.target.closest('[data-o]');
+    if (a) { G.pp = +a.dataset.p; p(); } else if (o) { G.ho = Math.max(1, Math.min(TH, G.ho + +o.dataset.o)); p(); }
+    else if (v.target.closest('#gO')) { G.cods = []; p(); }
+    else if (v.target.closest('#gP')) { const k = G.pp * G.ho; Crear.entregar(Crear.pdf(G.cods.slice(0, k), G.pp), `cartones-bingo-${k}.pdf`); }
+  };
 }
 
 // --- agregar: foto → encuadre → lectura → revisión ---
 let F = null;                           // foto en curso
-document.addEventListener('click', e => { const h = e.target.closest('[data-h]')?.dataset.h; if (h === 'foto') $('#fFoto').click(); if (h === 'album') $('#fAlb').click(); if (h === 'mano') { F = null; revisar({ n: Array(25).fill(null).map((_, i) => i === 12 ? 0 : null), duda: [] }); } });
+document.addEventListener('click', e => { const h = e.target.closest('[data-h]')?.dataset.h; if (h === 'foto') $('#fFoto').click(); if (h === 'album') $('#fAlb').click(); if (h === 'crear') crear(); if (h === 'codigo') Vivo.porCodigo(); if (h === 'vivo') Vivo.abrir(); if (h === 'mano') { F = null; revisar({ n: Array(25).fill(null).map((_, i) => i === 12 ? 0 : null), duda: [] }); } });
 for (const id of ['#fFoto', '#fAlb']) $(id).onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   Leer.preparar().catch(() => {});      // se va calentando mientras él encuadra
@@ -179,7 +204,8 @@ function revisar(R) {
     else if (v.target.closest('#rX')) { cerrar('cR'); if (!R.id) { cerrar('cE'); } }
     else if (v.target.closest('#rB')) { if (await dialogo(`<h2>¿Borrar ${esc(R.nom)}?</h2>`, [['Borrar', 'bas', 'p'], ['Dejarlo', '']]) === 0) { E.ct = E.ct.filter(c => c.id !== R.id); cerrar('cR'); E.ct.length ? lista() : cerrar('cL'); tras(0); } }
     else if (v.target.closest('#rO') && !R.n.includes(null)) {
-      if (R.id) E.ct.find(c => c.id === R.id).n = R.n; else E.ct.push({ id: Date.now().toString(36), nom: R.nom, n: R.n });
+      if (R.id) { const c = E.ct.find(c => c.id === R.id); if (c.n.join() !== R.n.join()) delete c.cod; c.n = R.n; }
+      else E.ct.push({ id: Date.now().toString(36), nom: R.nom, n: R.n });
       navigator.storage?.persist?.(); cerrar('cR'); cerrar('cE');
       if (R.id) lista(); else cerrar('cL');
       const mas = F && !R.id && E.ct.length < TOPE && ++F.k < F.qs.length;
@@ -193,16 +219,17 @@ function revisar(R) {
 // --- botones fijos ---
 const pon = (s, i, t, k) => { const b = $(s); b.innerHTML = I[i] + t; if (k) b.style.setProperty('--k', k); };
 pon('#bDes', 'des', 'Deshacer', '#8fd3ff'); pon('#bNue', 'nue', 'Nueva', '#ff9d8a'); pon('#bCar', 'car', 'Cartones', '#9be6b4'); pon('#bCan', 'bol', 'Cantar');
-pon('#vac [data-h=foto]', 'cam', 'Tomar foto'); pon('#vac [data-h=album]', 'img', 'Elegir de mis fotos'); pon('#vac [data-h=mano]', 'lap', 'Escribirlo a mano');
+pon('#vac [data-h=foto]', 'cam', 'Tomar foto'); pon('#vac [data-h=album]', 'img', 'Mis fotos'); pon('#vac [data-h=mano]', 'lap', 'A mano'); pon('#vac [data-h=codigo]', 'cod', 'Con código'); pon('#vac [data-h=crear]', 'imp', 'Crear'); pon('#vac [data-h=vivo]', 'viv', 'Jugar en vivo con la familia');
 $('#dibg').innerHTML = Array.from({ length: 30 }, (_, i) => { const r = (i / 5) | 0, c = i % 5, x = 46 + c * 19.6, y = 32 + r * 19.6, on = [6, 12, 18, 24, 29, 9].includes(i); return `<rect x="${x}" y="${y}" width="17" height="17" rx="3" fill="${!r || on ? ['#1f6fd6', '#d62f3f', '#7a3fb5', '#14875a', '#c95a00'][c] : '#e3ecee'}"/>` + (r ? '' : `<text x="${x + 8.5}" y="${y + 13}" text-anchor="middle" font-size="12" font-weight="800" fill="#fff">${L[c]}</text>`); }).join('');
 $('#mesa').onclick = e => { const f = e.target.closest('.f'); if (f) ficha(+f.dataset.n); };
 $('#sal').onclick = $('#bCan').onclick = tablero; $('#bCar').onclick = lista; $('#fig').onclick = figuras;
-$('#bDes').onclick = () => { if (!hist.length) return; [E.sal, E.volt, E.cant] = JSON.parse(hist.pop()); guardar(); pintar(); };
-$('#bNue').onclick = async () => { const r = await dialogo('<h2>¿Empezar otra ronda?</h2><p>Se quitan las balotas y las fichas quedan otra vez boca arriba.</p>', [['Con los mismos cartones', 'nue', 'p'], ['Con cartones nuevos', 'car'], ['Seguir en esta', '']]);
+$('#bViv').onclick = () => Vivo.abrir();
+$('#bDes').onclick = () => { if (Vivo.on) return Vivo.deshacer(); if (!hist.length) return; [E.sal, E.volt, E.cant] = JSON.parse(hist.pop()); guardar(); pintar(); };
+$('#bNue').onclick = async () => { if (Vivo.on) return Vivo.nueva(); const r = await dialogo('<h2>¿Empezar otra ronda?</h2><p>Se quitan las balotas y las fichas quedan otra vez boca arriba.</p>', [['Con los mismos cartones', 'nue', 'p'], ['Con cartones nuevos', 'car'], ['Seguir en esta', '']]);
   if (r > 1) return; if (r === 1) E.ct = []; E.sal = []; E.volt = []; E.cant = []; hist = []; guardar(); pintar(); };
 let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(pintar, 80); });
 // la pantalla no se apaga durante el juego
 const luz = () => { if (document.visibilityState === 'visible') navigator.wakeLock?.request('screen').catch(() => {}); };
 document.addEventListener('visibilitychange', luz); document.addEventListener('pointerdown', luz, { once: true });
-pintar();
+Vivo.iniciar(); pintar();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
